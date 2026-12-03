@@ -55,15 +55,15 @@
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, auto);
   padding: 4px;
   background: var(--surface-sunk);
   border-radius: var(--pill);
 }
 
 .tab {
-  padding: 9px 4px;
-  font-size: var(--text-sm);
+  padding: 9px 6px;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--ink-soft);
   background: none;
@@ -148,6 +148,20 @@
   border-color: var(--ink);
 }
 
+.chip--service::before {
+  width: 10px;
+  height: 10px;
+  content: '';
+  background: var(--swatch);
+  border-radius: 3px;
+}
+
+.chip--service[aria-pressed='true'] {
+  color: var(--surface-solid);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
 .chip--open[aria-pressed='true'] {
   color: #fff;
   background: var(--open);
@@ -204,6 +218,11 @@
 .swatch--food {
   --swatch: #f2b705;
   border: 2px solid var(--ink);
+}
+
+.swatch--service {
+  border: 2px solid var(--ink);
+  border-radius: 4px;
 }
 
 .swatch--cam {

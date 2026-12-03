@@ -11,7 +11,9 @@ const ENDPOINTS = [
 ];
 
 const bbox = `${AREA.south},${AREA.west},${AREA.north},${AREA.east}`;
-const QUERY = `
+/** One raw file per query, so services can be refreshed without touching pistes and lifts. */
+const QUERIES = {
+  osm: `
 [out:json][timeout:180];
 (
   way["piste:type"="downhill"](${bbox});
@@ -22,16 +24,29 @@ const QUERY = `
   nwr["tourism"="alpine_hut"]["name"](${bbox});
 );
 out tags geom;
-`;
+`,
+  services: `
+[out:json][timeout:180];
+(
+  nwr["amenity"~"^(toilets|first_aid|doctors|clinic|hospital|pharmacy|atm|ski_rental|ski_school|lockers|luggage_locker)$"](${bbox});
+  nwr["amenity"="bank"]["atm"="yes"](${bbox});
+  nwr["amenity"="parking"]["name"](${bbox});
+  nwr["emergency"~"^(mountain_rescue|ambulance_station)$"](${bbox});
+  nwr["shop"~"^(ski|ticket)$"](${bbox});
+  nwr["tourism"="information"]["information"="office"](${bbox});
+);
+out tags bb;
+`,
+};
 
-async function main() {
+async function download(name, query) {
   let lastError;
   for (const endpoint of ENDPOINTS) {
     try {
       const json = await fetchWithRetry(
         endpoint,
         (res) => res.json(),
-        { method: 'POST', body: new URLSearchParams({ data: QUERY }) },
+        { method: 'POST', body: new URLSearchParams({ data: query }) },
         2,
       );
       // Overpass answers 200 with a "remark" when the query timed out or ran out of memory.
@@ -40,8 +55,8 @@ async function main() {
         throw new Error(`Empty Overpass response from ${endpoint}`);
       }
       await fs.mkdir(RAW_DIR, { recursive: true });
-      await fs.writeFile(path.join(RAW_DIR, 'osm.json'), JSON.stringify(json));
-      console.log(`OSM: ${json.elements.length} elements from ${endpoint}`);
+      await fs.writeFile(path.join(RAW_DIR, `${name}.json`), JSON.stringify(json));
+      console.log(`OSM ${name}: ${json.elements.length} elements from ${endpoint}`);
       return;
     } catch (error) {
       lastError = error;
@@ -49,6 +64,15 @@ async function main() {
     }
   }
   throw lastError;
+}
+
+/** Downloads every query, or only the one named after the resort: `fetch-osm.js baqueira services`. */
+async function main() {
+  const only = process.argv[3];
+  if (only && !Object.hasOwn(QUERIES, only)) throw new Error(`Consulta desconocida: ${only}`);
+  for (const [name, query] of Object.entries(QUERIES)) {
+    if (!only || only === name) await download(name, query);
+  }
 }
 
 main().catch((error) => {

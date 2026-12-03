@@ -12,6 +12,10 @@ const data = {
   ],
   lifts: [{ id: 0, name: 'TSD Jorge Jordana', zone: 'Baqueira' }],
   food: [{ id: 0, name: 'Cafetería Bosque', zone: 'Baqueira' }],
+  services: [
+    { id: 0, name: 'Aseos', kind: 'toilets', zone: 'Baqueira' },
+    { id: 1, name: 'Farmacia Aran', kind: 'pharmacy', zone: 'Beret' },
+  ],
 };
 const filters = { tab: 'pistes', query: '', zone: null, hiddenDiffs: [] };
 
@@ -68,6 +72,15 @@ describe('url state', () => {
   test('keeps the resort in the URL', () => {
     const state = { season: 'winter', selected: { kind: 'piste', id: 4 }, sunOn: false, sunMinutes: 660 };
     expect(writeUrlState({ ...state, resort: 'baqueira' })).toBe('?estacion=baqueira&sel=pista-4');
+  });
+
+  test('lists services and narrows them to one kind', () => {
+    const all = listItems(data, { ...filters, tab: 'services' });
+    expect(all.flatMap((section) => section.items)).toHaveLength(2);
+    const one = listItems(data, { ...filters, tab: 'services', serviceKind: 'pharmacy' });
+    expect(one.flatMap((section) => section.items).map((item) => item.name)).toEqual(['Farmacia Aran']);
+    expect(tabOfKind('service')).toBe('services');
+    expect(readUrlState('?sel=servicio-3').selected).toEqual({ kind: 'service', id: 3 });
   });
 
   test('defaults are left out of the URL', () => {

@@ -1,7 +1,8 @@
 // List panel (side panel on desktop, bottom sheet on phones): tabs, search, filters and rows.
 import { statusLabel } from '../lib/live.js';
 import { DIFFICULTIES } from '../lib/pistes.js';
-import { PISTE_COLORS } from '../scene/features.js';
+import { SERVICE_KINDS, serviceLabel } from '../lib/services.js';
+import { PISTE_COLORS, serviceColor } from '../scene/features.js';
 import {
   DIFFICULTY_LABELS,
   DIFFICULTY_PLURALS,
@@ -17,6 +18,9 @@ import { el, formatLength, formatMetres } from './dom.js';
 function swatch(item, kind) {
   if (kind === 'lift') return el('span', { className: `swatch swatch--lift swatch--${item.type}` });
   if (kind === 'food' || kind === 'cam') return el('span', { className: `swatch swatch--${kind}` });
+  if (kind === 'service') {
+    return el('span', { className: 'swatch swatch--service', style: { '--swatch': serviceColor(item.kind) } });
+  }
   return el('span', {
     className: `swatch swatch--${item.diff}`,
     style: { '--swatch': PISTE_COLORS[item.diff] },
@@ -29,6 +33,7 @@ const ROW_TEXT = {
   piste: (item) => [formatLength(item.len), `↓ ${formatMetres(item.drop)}`],
   lift: (item) => [`${LIFT_LABELS[item.type]} · ${formatLength(item.len)}`, `↑ ${formatMetres(item.drop)}`],
   food: (item) => [FOOD_LABELS[item.kind], formatMetres(item.ele)],
+  service: (item) => [serviceLabel(item.kind), formatMetres(item.ele)],
   cam: (item) => [item.image ? 'Con imagen' : 'Enlace oficial', item.ele ? formatMetres(item.ele) : ''],
 };
 
@@ -118,6 +123,19 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
       onClick: () => onZone(zone),
     }),
   );
+  // One chip per kind of service present in this resort; pressing one shows only that kind.
+  const presentKinds = SERVICE_KINDS.filter(({ id }) => (data.services ?? []).some((service) => service.kind === id));
+  const serviceChips = presentKinds.map(({ id, plural }) =>
+    el('button', {
+      className: 'chip chip--service',
+      type: 'button',
+      text: plural,
+      dataset: { kind: id },
+      style: { '--swatch': serviceColor(id) },
+      onClick: () => store.set({ serviceKind: store.get().serviceKind === id ? null : id }),
+    }),
+  );
+  const serviceRow = el('div', { className: 'chips chips--scroll', role: 'group', 'aria-label': 'Tipo de servicio' }, serviceChips);
   const diffRow = el('div', { className: 'chips chips--diff', role: 'group', 'aria-label': 'Dificultad' }, diffChips);
   const count = el('p', { className: 'panel__count', 'aria-live': 'polite' });
   const list = el('div', { className: 'list' });
@@ -143,6 +161,7 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
       el('div', { className: 'tabs', role: 'tablist' }, tabButtons),
       search,
       diffRow,
+      serviceRow,
       el('div', { className: 'chips chips--scroll', role: 'group', 'aria-label': 'Sector' }, zoneChips),
       el('div', { className: 'panel__meta' }, [count, openChip]),
       list,
@@ -188,11 +207,15 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
       chip.setAttribute('aria-pressed', String((state.zone ?? '') === chip.dataset.zone));
     }
     diffRow.hidden = state.tab !== 'pistes';
+    serviceRow.hidden = state.tab !== 'services' || serviceChips.length === 0;
+    for (const chip of serviceChips) {
+      chip.setAttribute('aria-pressed', String(state.serviceKind === chip.dataset.kind));
+    }
     openChip.hidden = !state.live || (state.tab !== 'pistes' && state.tab !== 'lifts');
     openChip.setAttribute('aria-pressed', String(state.onlyOpen));
   }
 
-  const LIST_KEYS = ['tab', 'query', 'zone', 'hiddenDiffs', 'selected', 'onlyOpen', 'live'];
+  const LIST_KEYS = ['tab', 'query', 'zone', 'hiddenDiffs', 'selected', 'onlyOpen', 'live', 'serviceKind'];
   store.subscribe((state, previous) => {
     renderControls(state);
     if (LIST_KEYS.some((key) => state[key] !== previous[key])) renderList(state);

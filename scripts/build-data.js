@@ -12,12 +12,14 @@ import {
   lineStats,
 } from '../src/lib/pistes.js';
 import { elementCentre, foodKindOf, formatCuisine, nearestPiste, safeWebsite } from '../src/lib/food.js';
+import { serviceHours, serviceKindOf, serviceName } from '../src/lib/services.js';
 
 const MAX_PEAKS = 28;
 const PEAK_MIN_SPACING_M = 1400;
 const PEAK_MIN_ELEVATION_M = 2200;
 const MIN_LIFT_LENGTH_M = 40;
 const FOOD_MAX_DISTANCE_TO_PISTE_M = 120;
+const SERVICE_MERGE_M = 40; // two marks of the same kind closer than this are one
 
 const round = (points) => points.map(([x, z]) => [Math.round(x), Math.round(z)]);
 const flatten = (points) => points.flat();
@@ -71,6 +73,43 @@ function buildFood(elements, pistes, { frame, elevationAt, zoneAt }) {
     });
   }
   return food;
+}
+
+/** Practical services anywhere on the map (most are in the villages, away from the pistes). */
+function buildServices(elements, { frame, heightmap, zoneAt }) {
+  const seen = new Set();
+  const services = [];
+  for (const el of elements) {
+    const tags = el.tags ?? {};
+    const kind = serviceKindOf(tags);
+    const centre = elementCentre(el);
+    if (!kind || !centre) continue;
+    const [x, z] = frame.fromLonLat(...centre).map(Math.round);
+    const key = `${kind}|${Math.round(x / SERVICE_MERGE_M)}|${Math.round(z / SERVICE_MERGE_M)}`;
+    if (!heightmap.contains(x, z) || seen.has(key)) continue;
+    seen.add(key);
+    services.push({
+      name: serviceName(tags, kind),
+      kind,
+      zone: zoneAt(x, z),
+      ele: Math.round(heightmap.sample(x, z)),
+      hours: serviceHours(tags),
+      website: safeWebsite(tags.website ?? tags['contact:website']),
+      x,
+      z,
+    });
+  }
+  return services;
+}
+
+/** Elements of an optional raw download, or none when the file is not there yet. */
+async function readOptional(file) {
+  try {
+    return JSON.parse(await fs.readFile(file, 'utf8')).elements ?? [];
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
 }
 
 /** Curated webcams (scripts/webcams.json), validated and placed in the local frame. */
@@ -173,6 +212,11 @@ async function main() {
     .sort(byName)
     .map((item, id) => ({ id, ...item }));
 
+  const serviceElements = await readOptional(path.join(RAW_DIR, 'services.json'));
+  const services = buildServices(serviceElements, { frame, heightmap, zoneAt })
+    .sort(byName)
+    .map((item, id) => ({ id, ...item }));
+
   const cams = buildCams(JSON.parse(await fs.readFile(WEBCAMS_FILE, 'utf8')), { frame, zoneAt });
 
   const map = {
@@ -188,6 +232,7 @@ async function main() {
     pistes,
     lifts: sortedLifts,
     food,
+    services,
     cams,
     peaks: pickPeaks(peaks),
     places,
@@ -198,7 +243,7 @@ async function main() {
   const km = (list) => (list.reduce((sum, p) => sum + p.len, 0) / 1000).toFixed(0);
   console.log(`pistes: ${pistes.length} (${named.length} named, ${km(named)} km; all ${km(pistes)} km)`);
   console.log(`piste areas skipped: ${skippedAreas}`);
-  console.log(`food: ${food.length}, webcams: ${cams.length}`);
+  console.log(`food: ${food.length}, services: ${services.length}, webcams: ${cams.length}`);
   console.log(`lifts: ${sortedLifts.length}, peaks: ${map.peaks.length}, places: ${places.length}`);
   for (const zone of new Set(pistes.map((p) => p.zone))) {
     console.log(`  ${zone}: ${named.filter((p) => p.zone === zone).length} named pistes`);

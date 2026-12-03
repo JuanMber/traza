@@ -38,17 +38,19 @@ export const TABS = [
   { id: 'pistes', kind: 'piste', label: 'Pistas', noun: 'pistas' },
   { id: 'lifts', kind: 'lift', label: 'Remontes', noun: 'remontes' },
   { id: 'food', kind: 'food', label: 'Comer', noun: 'sitios' },
+  { id: 'services', kind: 'service', label: 'Servicios', noun: 'servicios' },
   { id: 'cams', kind: 'cam', label: 'Webcams', noun: 'webcams' },
 ];
 
 export const tabOfKind = (kind) => TABS.find((tab) => tab.kind === kind)?.id ?? 'pistes';
 export const kindOfTab = (tabId) => TABS.find((tab) => tab.id === tabId)?.kind ?? 'piste';
 
-/** All features of a kind: 'piste' | 'lift' | 'food' | 'cam'. */
+/** All features of a kind: 'piste' | 'lift' | 'food' | 'service' | 'cam'. */
 export function collectionOf(data, kind) {
   if (kind === 'piste') return data.pistes;
   if (kind === 'lift') return data.lifts;
   if (kind === 'food') return data.food ?? [];
+  if (kind === 'service') return data.services ?? [];
   return kind === 'cam' ? (data.cams ?? []) : [];
 }
 
@@ -61,7 +63,7 @@ const OPEN_TODAY = ['open', 'scheduled'];
  * With `onlyOpen` and live data, pistes and lifts not open or due to open today are left out too.
  * @returns {Array<{zone: string, items: object[]}>}
  */
-export function listItems(data, { tab, query, zone, hiddenDiffs, onlyOpen = false, live = null }) {
+export function listItems(data, { tab, query, zone, hiddenDiffs, onlyOpen = false, live = null, serviceKind = null }) {
   const needle = normalizeText(query.trim());
   const kind = kindOfTab(tab);
   const mustBeOpen = onlyOpen && live && (kind === 'piste' || kind === 'lift');
@@ -69,6 +71,7 @@ export function listItems(data, { tab, query, zone, hiddenDiffs, onlyOpen = fals
     if (!item.name) return false;
     if (zone && item.zone !== zone) return false;
     if (kind === 'piste' && hiddenDiffs.includes(item.diff)) return false;
+    if (kind === 'service' && serviceKind && item.kind !== serviceKind) return false;
     if (mustBeOpen && !OPEN_TODAY.includes(live.statuses[`${kind}:${item.id}`]?.status)) return false;
     return !needle || normalizeText(item.name).includes(needle);
   });

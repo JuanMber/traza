@@ -1,5 +1,6 @@
 // Detail card for the selected piste, lift or place to eat, and the hover tooltip.
-import { CAM_COLOR, FOOD_COLOR, LIFT_COLOR, PISTE_COLORS } from '../scene/features.js';
+import { serviceLabel } from '../lib/services.js';
+import { CAM_COLOR, FOOD_COLOR, LIFT_COLOR, PISTE_COLORS, serviceColor } from '../scene/features.js';
 import { nearestCam, statusLabel } from '../lib/live.js';
 import { DIFFICULTY_LABELS, FOOD_LABELS, LIFT_LABELS, collectionOf } from './catalog.js';
 import { el, formatLength, formatMetres } from './dom.js';
@@ -38,6 +39,10 @@ function foodStats(food) {
     stat('Junto a la pista', food.piste),
     food.cuisine && stat('Cocina', food.cuisine),
   ].filter(Boolean);
+}
+
+function serviceStats(service) {
+  return [stat('Altitud', formatMetres(service.ele)), service.hours && stat('Horario', service.hours)].filter(Boolean);
 }
 
 function camStats(cam) {
@@ -79,6 +84,12 @@ const PRESENTERS = {
     color: () => FOOD_COLOR,
     stats: foodStats,
     fallbackTitle: 'Sitio sin nombre',
+  },
+  service: {
+    badge: (item) => serviceLabel(item.kind),
+    color: (item) => serviceColor(item.kind),
+    stats: serviceStats,
+    fallbackTitle: 'Servicio',
   },
   cam: {
     badge: () => 'Webcam',

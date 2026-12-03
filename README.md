@@ -49,6 +49,22 @@ Si el proveedor de relieve no es el IGN de España ni el de Francia, hace falta 
 
 Los datos ya están incluidos en `public/data/`, así que no hace falta descargarlos para usar los mapas.
 
+## Autoría, opiniones y métricas
+
+Tres cosas dependen de datos del dueño de la app y se rellenan en `src/app-config.js`. Mientras un valor sea `null`, lo que alimenta no aparece:
+
+| Valor | Para qué | De dónde sale |
+| --- | --- | --- |
+| `AUTHOR.name`, `AUTHOR.url` | «Creado por …» con enlace, en la pantalla de inicio y en «Acerca de» | Nombre y perfil (por ejemplo, LinkedIn) |
+| `FEEDBACK.web3formsKey` | Formulario «Tu opinión», que llega por correo | Clave gratuita de [web3forms.com](https://web3forms.com), creada con el correo que recibirá los mensajes |
+| `ANALYTICS.goatcounterCode` | Contador de visitas sin cookies | Nombre del sitio creado en [goatcounter.com](https://www.goatcounter.com) |
+
+La clave de Web3Forms es pública por diseño: solo sirve para enviar correo a esa dirección. El contador no se carga en local.
+
+## Servicios
+
+Aseos, socorro, centros médicos, farmacias, taquillas, alquiler, escuelas, consignas, información, cajeros y aparcamientos con nombre, tomados de OpenStreetMap. Se refrescan con `node scripts/fetch-osm.js <id> services` seguido de `npm run data:build -- <id>`, sin tocar pistas ni remontes. La cobertura depende de lo que haya cartografiado en cada zona.
+
 ## Publicación
 
 Cada cambio en la rama `main` se publica solo en GitHub Pages mediante `.github/workflows/pages.yml`.

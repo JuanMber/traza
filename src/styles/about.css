@@ -1,0 +1,125 @@
+/* "Acerca de" dialog: a centred sheet on desktop, a bottom sheet on phones */
+.about {
+  width: min(480px, calc(100vw - var(--edge) * 2));
+  max-height: calc(100dvh - var(--edge) * 2);
+  padding: var(--space-4);
+  overflow-y: auto;
+  color: var(--ink);
+  background: var(--surface-solid);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+
+.about::backdrop {
+  background: rgb(14 27 44 / 0.45);
+}
+
+.about__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.about__text,
+.about__author {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-soft);
+}
+
+.about__author {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.about__author a,
+.home__foot a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.about__heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: 800;
+}
+
+.about__form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.about__input {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  /* 16px keeps iOS from zooming the page when the field takes focus */
+  font-size: 1rem;
+  color: var(--ink);
+  resize: vertical;
+  background: var(--snow);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.about__trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.about__send {
+  padding: 13px;
+  font-weight: 700;
+  color: var(--surface-solid);
+  background: var(--ink);
+  border: 0;
+  border-radius: var(--pill);
+  transition: background-color var(--fast) var(--ease);
+}
+
+.about__send:hover {
+  background: var(--accent);
+}
+
+.about__send:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.about__status {
+  min-height: 1.3em;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--open);
+}
+
+.about__status[data-error='true'] {
+  color: var(--danger);
+}
+
+.about__small,
+.about__sources {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.about__sources {
+  padding-left: 1.1em;
+}
+
+@media (max-width: 760px) {
+  .about {
+    width: 100vw;
+    max-width: none;
+    margin: auto 0 0;
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}

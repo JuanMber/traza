@@ -5,6 +5,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { cableLine, drapeLine, hasLineOfSight, toSegments } from '../lib/drape.js';
 import { DIFFICULTIES } from '../lib/pistes.js';
+import { SERVICE_KINDS } from '../lib/services.js';
 
 export const PISTE_COLORS = {
   green: '#1c9a4e',
@@ -16,6 +17,12 @@ export const PISTE_COLORS = {
 export const LIFT_COLOR = '#2a2f37';
 export const FOOD_COLOR = '#f2b705';
 export const CAM_COLOR = '#17b0c4';
+export const SERVICE_COLOR = '#7a5af5';
+const URGENT_SERVICE_COLOR = '#dc3b47';
+const URGENT_SERVICES = ['rescue', 'medical'];
+
+/** Marker colour of a service kind: red for first aid and doctors, violet for the rest. */
+export const serviceColor = (kind) => (URGENT_SERVICES.includes(kind) ? URGENT_SERVICE_COLOR : SERVICE_COLOR);
 const CASING_COLOR = '#ffffff';
 const HIGHLIGHT_COLOR = '#ff2f7d';
 const PISTE_WIDTH = 3;
@@ -23,6 +30,7 @@ const LIFT_WIDTH = 1.8;
 const CASING_EXTRA = 2.4;
 const PICK_RADIUS_PX = 14;
 const MARKER_PX = 17;
+const SERVICE_MARKER_PX = 24; // large enough to read the mark inside
 const MARKER_LIFT_M = 14;
 const PICK_DEPTH_WEIGHT = 0.0005; // 2 km further away costs one pixel
 const CLOSED_OPACITY = 0.5;
@@ -48,8 +56,11 @@ function makeLines(segments, { color, width, order, dashed = false, opacity = 1,
   return lines;
 }
 
-/** Round marker texture: coloured disc with an ink ring. */
-export function markerTexture(fill) {
+/**
+ * Round marker texture: coloured disc with an ink ring and a centre dot,
+ * or with a short white mark ("WC", "P") instead of the dot.
+ */
+export function markerTexture(fill, glyph = null) {
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -62,10 +73,18 @@ export function markerTexture(fill) {
   ctx.lineWidth = 7;
   ctx.strokeStyle = '#15191e';
   ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, 7, 0, Math.PI * 2);
-  ctx.fillStyle = '#15191e';
-  ctx.fill();
+  if (glyph) {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 ${glyph.length > 2 ? 19 : glyph.length > 1 ? 24 : 32}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, size / 2, size / 2 + 2);
+  } else {
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#15191e';
+    ctx.fill();
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -126,15 +145,24 @@ export function createFeatures(data) {
     shapes.set(`lift:${lift.id}`, { kind: 'lift', id: lift.id, group: 'lift', lines });
   }
 
-  // Point features: places to eat and webcams.
+  // Point features: places to eat, webcams, and one layer per kind of service
+  // ("service:toilets") so the list can show a single kind on the map.
+  const services = data.services ?? [];
   const pointKinds = [
-    { kind: 'food', items: data.food ?? [], texture: markerTexture(FOOD_COLOR) },
-    { kind: 'cam', items: data.cams ?? [], texture: markerTexture(CAM_COLOR) },
+    { kind: 'food', group: 'food', items: data.food ?? [], texture: markerTexture(FOOD_COLOR), size: MARKER_PX },
+    { kind: 'cam', group: 'cam', items: data.cams ?? [], texture: markerTexture(CAM_COLOR), size: MARKER_PX },
+    ...SERVICE_KINDS.map(({ id, glyph }) => ({
+      kind: 'service',
+      group: `service:${id}`,
+      items: services.filter((service) => service.kind === id),
+      texture: markerTexture(serviceColor(id), glyph),
+      size: SERVICE_MARKER_PX,
+    })),
   ];
-  for (const { kind, items } of pointKinds) {
+  for (const { kind, group: layer, items } of pointKinds) {
     for (const item of items) {
       const point = [item.x, heightmap.sample(item.x, item.z) + MARKER_LIFT_M, item.z];
-      shapes.set(`${kind}:${item.id}`, { kind, id: item.id, group: kind, lines: [point] });
+      shapes.set(`${kind}:${item.id}`, { kind, id: item.id, group: layer, lines: [point] });
     }
   }
 
@@ -179,11 +207,11 @@ export function createFeatures(data) {
   setClosed(new Set());
 
   const highlightTexture = markerTexture(HIGHLIGHT_COLOR);
-  for (const { kind, texture } of pointKinds) {
-    const points = [...shapes.values()].filter((shape) => shape.kind === kind).flatMap((shape) => shape.lines[0]);
+  for (const { group: layer, texture, size } of pointKinds) {
+    const points = [...shapes.values()].filter((shape) => shape.group === layer).flatMap((shape) => shape.lines[0]);
     if (points.length === 0) continue;
-    const markers = makeMarkers(points, { texture, size: MARKER_PX, order: 4 });
-    layers.set(kind, markers);
+    const markers = makeMarkers(points, { texture, size, order: 4 });
+    layers.set(layer, markers);
     group.add(markers);
   }
 
@@ -235,11 +263,11 @@ export function createFeatures(data) {
     clearHighlight();
     const shape = selected && shapes.get(`${selected.kind}:${selected.id}`);
     if (!shape) return;
-    const pointKind = pointKinds.find((entry) => entry.kind === shape.kind);
+    const pointKind = pointKinds.find((entry) => entry.group === shape.group);
     if (pointKind) {
       highlight.add(
-        makeMarkers(shape.lines[0], { texture: highlightTexture, size: MARKER_PX * 2.1, order: 5 }),
-        makeMarkers(shape.lines[0], { texture: pointKind.texture, size: MARKER_PX * 1.4, order: 6 }),
+        makeMarkers(shape.lines[0], { texture: highlightTexture, size: pointKind.size * 2.1, order: 5 }),
+        makeMarkers(shape.lines[0], { texture: pointKind.texture, size: pointKind.size * 1.4, order: 6 }),
       );
       return;
     }

@@ -5,6 +5,7 @@ import './styles/panel.css';
 import './styles/friends.css';
 import './styles/meeting.css';
 import './styles/home.css';
+import './styles/about.css';
 
 import { loadMapData, resortDataUrl } from './data.js';
 import { createLiveFeed } from './live.js';
@@ -23,6 +24,7 @@ import { createView } from './scene/view.js';
 import { createPanel } from './ui/panel.js';
 import { createCard, createTooltip, findFeature } from './ui/card.js';
 import { el } from './ui/dom.js';
+import { createAbout, startAnalytics } from './ui/about.js';
 import { renderHome } from './ui/home.js';
 import { bindSheetDrag } from './ui/sheet.js';
 import { createWeatherPanel, renderPulse } from './ui/weather.js';
@@ -81,7 +83,9 @@ function bindDock(view, store) {
   }
   $('sun-time').addEventListener('input', (event) => store.set({ sunMinutes: Number(event.target.value) }));
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && store.get().sheet !== 'none') store.set({ sheet: 'none' });
+    // An open dialog takes Escape for itself; the sheet behind it stays.
+    if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    if (store.get().sheet !== 'none') store.set({ sheet: 'none' });
   });
 }
 
@@ -174,6 +178,7 @@ function initialState() {
     zone: null,
     hiddenDiffs: [],
     onlyOpen: false,
+    serviceKind: null,
     liftsVisible: true,
     namesVisible: true,
     locating: false,
@@ -243,6 +248,7 @@ function startLiveFeed(store, data) {
 async function start(resort) {
   document.body.dataset.screen = 'map';
   renderResortTexts(resort);
+  createAbout($('about'), { appName: APP_NAME, resortName: resort.name });
   const { data, point: meeting } = findMeetingPoint(await loadMapData(resort), resort.meetingPoint);
   const first = initialState();
   const store = createStore({ ...first, selected: findFeature(data, first.selected) ? first.selected : null });
@@ -295,6 +301,9 @@ async function start(resort) {
       if (layer === 'lift') return state.liftsVisible;
       if (layer === 'food') return state.tab === 'food';
       if (layer === 'cam') return state.tab === 'cams';
+      if (layer.startsWith('service:')) {
+        return state.tab === 'services' && (!state.serviceKind || layer === `service:${state.serviceKind}`);
+      }
       return !state.hiddenDiffs.includes(layer);
     });
   const applySun = (state) => {
@@ -309,7 +318,7 @@ async function start(resort) {
     if (state.selected !== previous.selected) view.setSelected(state.selected);
     if (state.live !== previous.live) view.setClosed(closedKeys(state.live));
     if (changed(state, previous, ['selected', 'live'])) card.render(state.selected, state.live);
-    if (changed(state, previous, ['hiddenDiffs', 'liftsVisible', 'tab'])) applyLayers(state);
+    if (changed(state, previous, ['hiddenDiffs', 'liftsVisible', 'tab', 'serviceKind'])) applyLayers(state);
     if (changed(state, previous, ['season', 'sunOn', 'sunMinutes'])) applySun(state);
     if (changed(state, previous, ['locating', 'me'])) applyLocation(state, previous);
     if (changed(state, previous, ['live', 'weather'])) renderPulse($('pulse'), state);
@@ -376,8 +385,10 @@ function showHome() {
   document.title = `${APP_NAME} · Mapas de esquí en 3D`;
   const notice = isUnknownResort(window.location.search) ? 'Ese enlace apunta a una estación que no está en la app. Elige una de la lista.' : null;
   renderHome($('home'), { appName: APP_NAME, resorts: RESORTS, notice });
+  createAbout($('about'), { appName: APP_NAME, resortName: null });
 }
 
+startAnalytics();
 const resort = resortFromUrl(window.location.search);
 if (resort) {
   start(resort).catch((error) => {

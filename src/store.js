@@ -29,7 +29,7 @@ export const SUN_MIN_MINUTES = 6 * 60;
 export const SUN_MAX_MINUTES = 21 * 60;
 export const SUN_DEFAULT_MINUTES = 11 * 60;
 
-const URL_KINDS = { pista: 'piste', remonte: 'lift', comer: 'food', webcam: 'cam' };
+const URL_KINDS = { pista: 'piste', remonte: 'lift', comer: 'food', servicio: 'service', webcam: 'cam' };
 const urlWordOf = (kind) => Object.keys(URL_KINDS).find((word) => URL_KINDS[word] === kind);
 
 function parseSunTime(value) {
@@ -44,7 +44,7 @@ function parseSunTime(value) {
 export function readUrlState(search) {
   const params = new URLSearchParams(search);
   const season = SEASONS.includes(params.get('vista')) ? params.get('vista') : 'winter';
-  const match = /^(pista|remonte|comer|webcam)-(\d+)$/.exec(params.get('sel') ?? '');
+  const match = /^(pista|remonte|comer|servicio|webcam)-(\d+)$/.exec(params.get('sel') ?? '');
   const selected = match ? { kind: URL_KINDS[match[1]], id: Number(match[2]) } : null;
   const sunMinutes = parseSunTime(params.get('sol'));
   return { season, selected, sunOn: sunMinutes !== null, sunMinutes: sunMinutes ?? SUN_DEFAULT_MINUTES };

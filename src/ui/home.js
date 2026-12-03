@@ -1,5 +1,6 @@
 // Start screen: the list of resorts. Each card is a plain link, so it works without the map.
 import { resortHref } from '../resorts/index.js';
+import { authorLine } from './about.js';
 import { el } from './dom.js';
 
 function resortCard(resort) {
@@ -29,9 +30,10 @@ export function renderHome(root, { appName, resorts, notice = null }) {
     ]),
     notice && el('p', { className: 'home__notice', role: 'alert', text: notice }),
     el('ul', { className: 'home__list' }, resorts.map(resortCard)),
-    el('p', {
-      className: 'home__foot',
-      text: 'Mapas no oficiales hechos con datos abiertos: IGN España, IGN France, OpenStreetMap, Open-Meteo y open-piste.',
-    }),
+    el('footer', { className: 'home__foot' }, [
+      el('p', { text: 'Mapas no oficiales hechos con datos abiertos: IGN España, IGN France, OpenStreetMap, Open-Meteo y open-piste.' }),
+      authorLine(),
+      el('button', { className: 'home__about', type: 'button', dataset: { about: '' }, text: 'Acerca de' }),
+    ]),
   );
 }
