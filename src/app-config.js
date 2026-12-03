@@ -10,7 +10,7 @@ export const AUTHOR = {
  * Feedback form. The access key comes from https://web3forms.com (created with the address
  * that should receive the messages). It is public by design: it can only send mail to that address.
  */
-export const FEEDBACK = { web3formsKey: null };
+export const FEEDBACK = { web3formsKey: 'd25d8143-cdec-4ee6-8a63-9a7ccac74a3c' };
 
 /** Visit counter. The code is the GoatCounter site name: 'traza' for traza.goatcounter.com. */
 export const ANALYTICS = { goatcounterCode: null };
