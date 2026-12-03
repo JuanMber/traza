@@ -1,0 +1,117 @@
+/* Runs logged by hand: the button on the card of a piste and the group's day in "Amigos". */
+
+.card__run {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  background: var(--surface-sunk);
+  border-radius: var(--radius);
+}
+
+.card__run-add {
+  width: 100%;
+  padding: 11px;
+  font-weight: 700;
+  color: var(--surface-solid);
+  background: var(--card-color, var(--accent));
+  border: 0;
+  border-radius: var(--pill);
+  /* Piste colours go from pale green to black: the outline keeps the button readable on all. */
+  text-shadow: 0 1px 2px rgb(14 27 44 / 0.45);
+  transition: filter var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.card__run-add:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.card__run-add:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.card__run-add:disabled {
+  opacity: 0.5;
+}
+
+.card__run-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+.card__run-undo {
+  padding: 0;
+  font-size: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+
+.card__run-undo:hover {
+  color: var(--select);
+}
+
+.card__run-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.group-day {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.group-day h3 {
+  margin: 0;
+}
+
+.group-day__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group-day__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.group-day__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.group-day__badge {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 9px 3px 7px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--sun) 26%, var(--surface-solid));
+  border-radius: var(--pill);
+}
+
+.group-day__badge[data-badge='last'] {
+  color: var(--surface-solid);
+  background: var(--ink);
+}

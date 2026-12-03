@@ -86,6 +86,31 @@
             }
           }
         },
+        "runs": {
+          "$day": {
+            ".read": "auth != null && root.child('groups').child($code).child('members').child(auth.uid).exists()",
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && root.child('groups').child($code).child('members').child(auth.uid).exists()",
+              ".validate": "newData.hasChildren()",
+              "$run": {
+                ".validate": "newData.hasChildren(['r', 'p', 't'])",
+                "r": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,24}$/)"
+                },
+                "p": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000"
+                },
+                "t": {
+                  ".validate": "newData.val() === now || newData.val() === data.val()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          }
+        },
         "$other": {
           ".validate": false
         }

@@ -3,6 +3,7 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/panel.css';
 import './styles/friends.css';
+import './styles/day.css';
 import './styles/meeting.css';
 import './styles/home.css';
 import './styles/about.css';
@@ -290,7 +291,10 @@ async function start(resort) {
       return view.flyToFeatures(keys);
     },
   });
+  // Logging a run needs a group: the friends feature, created further down, fills this in.
+  let runsFor = () => null;
   const card = createCard($('card'), data, {
+    runsFor: (pisteId) => runsFor(pisteId),
     onClose: () => store.set({ selected: null }),
     onFocus: () => view.flyToFeatures([keyOf(store.get().selected)]),
     onSelect: select,
@@ -363,7 +367,9 @@ async function start(resort) {
       invite,
       meeting,
       onOpen,
+      onRuns: () => card.render(store.get().selected, store.get().live),
     });
+    runsFor = friends.runsFor;
     store.subscribe((state, previous) => {
       if (state.sheet !== previous.sheet && state.sheet !== 'none' && isMobile()) friends.close();
     });

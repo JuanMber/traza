@@ -10,6 +10,7 @@
 //   groups/{code}/name                optional name any member can change
 //   groups/{code}/members/{uid}       copy of the profile; membership is what grants access
 //   groups/{code}/positions/{uid}     last position shared today
+//   groups/{code}/runs/{day}/{uid}    pistes the member marked as skied that day: {r: resort, p: piste, t}
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
@@ -25,6 +26,7 @@ import {
   get,
   getDatabase,
   onValue,
+  push,
   ref,
   remove,
   serverTimestamp,
@@ -140,9 +142,13 @@ export function createFriendsBackend(config) {
         [`users/${uid()}/group`]: code,
       });
     },
-    /** @param {string|null} next the group to use afterwards, when the account has another */
-    leaveGroup(code, next = null) {
+    /**
+     * @param {string|null} next the group to use afterwards, when the account has another
+     * @param {string} day today's key: the runs logged today leave with the member
+     */
+    leaveGroup(code, next, day) {
       return update(ref(db), {
+        [`groups/${code}/runs/${day}/${uid()}`]: null,
         [`groups/${code}/positions/${uid()}`]: null,
         [`groups/${code}/members/${uid()}`]: null,
         [`users/${uid()}/groups/${code}`]: null,
@@ -152,13 +158,15 @@ export function createFriendsBackend(config) {
 
     /**
      * Listens to the group. Returns a function that stops listening.
-     * @param {{onName: Function, onMembers: Function, onPositions: Function, onError: Function}} handlers raw snapshots
+     * @param {string} day key of the day whose runs are followed (see lib/runs.js)
+     * @param {{onName: Function, onMembers: Function, onPositions: Function, onRuns: Function, onError: Function}} handlers raw snapshots
      */
-    watchGroup(code, { onName, onMembers, onPositions, onError }) {
+    watchGroup(code, day, { onName, onMembers, onPositions, onRuns, onError }) {
       const stops = [
         onValue(at(`groups/${code}/name`), (snapshot) => onName(snapshot.val()), onError),
         onValue(at(`groups/${code}/members`), (snapshot) => onMembers(snapshot.val()), onError),
         onValue(at(`groups/${code}/positions`), (snapshot) => onPositions(snapshot.val()), onError),
+        onValue(at(`groups/${code}/runs/${day}`), (snapshot) => onRuns(snapshot.val()), onError),
       ];
       return () => stops.forEach((stop) => stop());
     },
@@ -169,6 +177,11 @@ export function createFriendsBackend(config) {
       if (Number.isFinite(ele)) value.ele = ele;
       return set(at(`groups/${code}/positions/${uid()}`), value);
     },
+    /** Logs a piste the member has just skied. */
+    addRun(code, day, { resort, piste }) {
+      return set(push(at(`groups/${code}/runs/${day}/${uid()}`)), { r: resort, p: piste, t: serverTimestamp() });
+    },
+    removeRun: (code, day, runId) => remove(at(`groups/${code}/runs/${day}/${uid()}/${runId}`)),
     /** @param {string|null} name null removes it */
     setGroupName: (code, name) => (name ? set(at(`groups/${code}/name`), name) : remove(at(`groups/${code}/name`))),
     unpublish: (code) => remove(at(`groups/${code}/positions/${uid()}`)),

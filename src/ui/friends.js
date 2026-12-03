@@ -15,7 +15,8 @@ import {
   shouldSend,
 } from '../lib/friends.js';
 import { describeLocation } from '../lib/location.js';
-import { RESORT_PARAM } from '../resorts/index.js';
+import { MAX_RUNS_PER_DAY, dayKey, daySummary, readRuns, summaryText } from '../lib/runs.js';
+import { APP_NAME, RESORT_PARAM } from '../resorts/index.js';
 import { isAtMeetingPoint } from '../lib/meeting.js';
 import { avatarFromFile } from './avatar-picker.js';
 import { renderFriendsSheet } from './friends-sheet.js';
@@ -25,6 +26,7 @@ const SHARING_KEY = 'amigos-compartir'; // group the user was sharing with when 
 const TICK_MS = 30 * 1000;
 const FRESH_MS = 15 * 60 * 1000;
 const COPIED_MS = 2500;
+const RUN_TAP_GAP_MS = 800;
 const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
 const storage = {
@@ -62,7 +64,8 @@ const isCancelled = (error) =>
   error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request';
 
 // State that changes on its own (positions, clock); everything else comes from the user.
-const DATA_KEYS = new Set(['members', 'positions', 'tick', 'roster', 'groupName']);
+const DATA_KEYS = new Set(['members', 'positions', 'tick', 'roster', 'groupName', 'runs', 'today']);
+const NO_RUNS = { rows: [], badges: [], runs: 0 };
 
 /** What the group sees: the saved profile, or the Google name and photo by default. */
 function profileOf(saved, user) {
@@ -118,8 +121,20 @@ function rosterOf({ members, positions, user, meeting }, data, now) {
  * @param {string|null} options.invite group code from an invitation link
  * @param {{name: string, x: number, z: number}|null} [options.meeting] the group's usual meeting place
  * @param {() => void} [options.onOpen] makes room for the sheet (each app closes its own panels)
+ * @param {() => void} [options.onRuns] the user's runs, or whether they can log one, have changed
  */
-export function createFriends({ root, button, config, data, store, view, invite, meeting = null, onOpen = () => {} }) {
+export function createFriends({
+  root,
+  button,
+  config,
+  data,
+  store,
+  view,
+  invite,
+  meeting = null,
+  onOpen = () => {},
+  onRuns = () => {},
+}) {
   let state = {
     open: false,
     phase: 'loading',
@@ -129,6 +144,12 @@ export function createFriends({ root, button, config, data, store, view, invite,
     members: [],
     positions: [],
     roster: [],
+    day: null, // key of the day whose runs are on screen
+    runs: [], // pistes the group marked as skied that day, on this map
+    today: NO_RUNS, // the day in numbers: see daySummary
+    runError: null,
+    runBusy: false, // a run is being logged or removed
+    copiedDay: false,
     profile: null, // {name, photo}: what the group sees
     isAdmin: false, // may create groups
     editing: false,
@@ -149,13 +170,27 @@ export function createFriends({ root, button, config, data, store, view, invite,
   let lastSent = null;
   let pending = 0;
   let userSession = 0;
+  let cardKey = '';
+  let lastRunTap = 0;
   const purged = new Set();
 
   function update(patch) {
     state = { ...state, ...patch };
+    // The list changes at once, even without coverage, while the server may take long to answer:
+    // the buttons of the card come back with the list, not with the answer.
+    if ('runs' in patch) state = { ...state, runBusy: false };
     if ('members' in patch || 'positions' in patch || 'user' in patch || 'tick' in patch) {
       state = { ...state, roster: rosterOf(state, data, Date.now()) };
       view.setFriends(state.roster.filter((m) => m.point).map((m) => ({ ...m, ...m.point })));
+    }
+    if ('members' in patch || 'runs' in patch || 'tick' in patch) {
+      state = { ...state, today: daySummary({ runs: state.runs, members: state.members, pistes: data.pistes, now: Date.now() }) };
+    }
+    // The card of a piste only depends on the user's own runs: a friend's run must not rebuild it.
+    const nextKey = cardKeyOf();
+    if (nextKey !== cardKey) {
+      cardKey = nextKey;
+      onRuns();
     }
     root.hidden = !state.open;
     button.setAttribute('aria-expanded', String(state.open));
@@ -165,6 +200,13 @@ export function createFriends({ root, button, config, data, store, view, invite,
     const onlyData = Object.keys(patch).every((key) => DATA_KEYS.has(key));
     const typing = state.editing || state.renaming;
     if (state.open && !(typing && onlyData)) renderFriendsSheet(root, state, handlers);
+  }
+
+  /** Everything the card of a piste shows about runs, as one comparable value. */
+  function cardKeyOf() {
+    if (state.phase !== 'inGroup' || !state.user) return '';
+    const mine = state.runs.filter((run) => run.uid === state.user.uid).map((run) => run.id);
+    return [state.group, state.day, state.runBusy, state.runError ?? '', ...mine].join('|');
   }
 
   /** Runs an action against Firebase, showing its failure in the sheet. */
@@ -288,14 +330,17 @@ export function createFriends({ root, button, config, data, store, view, invite,
   function watch(group) {
     stopWatching?.();
     purged.clear();
-    stopWatching = backend.watchGroup(group, {
+    const day = dayKey(Date.now());
+    stopWatching = backend.watchGroup(group, day, {
       onName: (raw) => update({ groupName: cleanName(raw) }),
       onMembers: (raw) => update({ members: readMembers(raw) }),
       onPositions,
+      onRuns: (raw) => update({ runs: readRuns(raw, data.resort.id) }),
       onError: (error) => update({ error: errorText(error) }),
     });
-    update({ phase: 'inGroup', group, invite: state.invite === group ? null : state.invite });
-    if (storage.get(SHARING_KEY) === group) startSharing();
+    update({ phase: 'inGroup', group, day, invite: state.invite === group ? null : state.invite });
+    // Not when already sharing or paused (GPS lost): following a new day must not turn the GPS back on.
+    if (storage.get(SHARING_KEY) === group && !state.sharing && !state.paused) startSharing();
   }
 
   /**
@@ -312,6 +357,9 @@ export function createFriends({ root, button, config, data, store, view, invite,
       renaming: false,
       members: [],
       positions: [],
+      runs: [],
+      runError: null,
+      runBusy: false,
       phase: state.user ? 'noGroup' : 'signedOut',
     });
     return unpublished;
@@ -326,6 +374,55 @@ export function createFriends({ root, button, config, data, store, view, invite,
 
   async function switchTo(code) {
     if (code !== state.group) await changeGroup(code, () => backend.useGroup(code));
+  }
+
+  /** Logs or removes a run. Its failure goes to the card of the piste, where the user is looking. */
+  async function changeRuns(write) {
+    // A second tap right after the first is a slip of the finger, not another run.
+    if (state.runBusy || Date.now() - lastRunTap < RUN_TAP_GAP_MS) return;
+    lastRunTap = Date.now();
+    const { group, day } = state;
+    const isCurrent = () => state.group === group && state.day === day;
+    update({ runError: null, runBusy: true });
+    try {
+      await write();
+      if (isCurrent()) update({ runBusy: false });
+    } catch (error) {
+      // After a change of group the failure belongs to a card that is no longer on screen.
+      if (isCurrent()) update({ runBusy: false, runError: errorText(error) });
+    }
+  }
+
+  /**
+   * What the card of a piste needs to log a run, or null when the user is not in a group.
+   * @param {number} pisteId
+   */
+  function runsFor(pisteId) {
+    if (state.phase !== 'inGroup' || !state.user) return null;
+    const { group, day } = state;
+    const mine = state.runs.filter((run) => run.uid === state.user.uid);
+    const here = mine.filter((run) => run.piste === pisteId);
+    return {
+      count: here.length,
+      full: mine.length >= MAX_RUNS_PER_DAY,
+      busy: state.runBusy,
+      error: state.runError,
+      add: () => changeRuns(() => backend.addRun(group, day, { resort: data.resort.id, piste: pisteId })),
+      undo: () => changeRuns(() => backend.removeRun(group, day, here[here.length - 1].id)),
+    };
+  }
+
+  /** Sends text to another app, or copies it where the browser cannot share. */
+  async function shareOrCopy(payload, copy, copiedKey) {
+    if (navigator.share) {
+      await navigator.share(payload).catch((error) => {
+        if (error?.name !== 'AbortError') throw error;
+      });
+      return;
+    }
+    await navigator.clipboard.writeText(copy);
+    update({ [copiedKey]: true });
+    setTimeout(() => update({ [copiedKey]: false }), COPIED_MS);
   }
 
   function startSharing() {
@@ -387,7 +484,7 @@ export function createFriends({ root, button, config, data, store, view, invite,
         await stopGroup();
         storage.set(SHARING_KEY, null);
         try {
-          await backend.leaveGroup(group, next);
+          await backend.leaveGroup(group, next, dayKey(Date.now()));
         } catch (error) {
           watch(group); // still a member: show the group again
           throw error;
@@ -429,16 +526,21 @@ export function createFriends({ root, button, config, data, store, view, invite,
       run(async () => {
         const query = new URLSearchParams({ [RESORT_PARAM]: data.resort.id, grupo: state.group });
         const url = `${window.location.origin}${window.location.pathname}?${query}`;
-        if (navigator.share) {
-          const title = state.groupName ? `Únete a «${state.groupName}» en el mapa` : 'Únete a mi grupo en el mapa';
-          await navigator.share({ title, url }).catch((error) => {
-            if (error?.name !== 'AbortError') throw error;
-          });
-          return;
-        }
-        await navigator.clipboard.writeText(url);
-        update({ copied: true });
-        setTimeout(() => update({ copied: false }), COPIED_MS);
+        const title = state.groupName ? `Únete a «${state.groupName}» en el mapa` : 'Únete a mi grupo en el mapa';
+        await shareOrCopy({ title, url }, url, 'copied');
+      }),
+    shareDay: () =>
+      run(async () => {
+        const query = new URLSearchParams({ [RESORT_PARAM]: data.resort.id });
+        const text = summaryText({
+          summary: state.today,
+          groupName: state.groupName,
+          resortName: data.resort.name,
+          appName: APP_NAME,
+          url: `${window.location.origin}${window.location.pathname}?${query}`,
+          now: Date.now(),
+        });
+        await shareOrCopy({ text }, text, 'copiedDay');
       }),
     flyTo(point) {
       view.flyToPoint(point.x, point.z);
@@ -456,6 +558,8 @@ export function createFriends({ root, button, config, data, store, view, invite,
   // Keeps "hace 5 min" current and sends a heartbeat when the GPS is quiet.
   setInterval(() => {
     if (state.phase !== 'inGroup') return;
+    // Past midnight with the app open: follow the new day's runs.
+    if (dayKey(Date.now()) !== state.day) watch(state.group);
     update({ tick: Date.now() });
     publishIfDue(store.get().me);
   }, TICK_MS);
@@ -474,5 +578,6 @@ export function createFriends({ root, button, config, data, store, view, invite,
   return {
     /** Closes the sheet, e.g. when another panel takes its place. */
     close: () => state.open && update({ open: false }),
+    runsFor,
   };
 }
