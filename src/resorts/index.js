@@ -10,19 +10,20 @@ export const APP_NAME = 'Traza';
 export const RESORT_PARAM = 'estacion';
 
 export const RESORTS = [troisVallees, baqueira];
+const LEGACY_INVITE_RESORT = 'baqueira';
 
 /** @returns {object|null} the resort config, or null when the id is unknown */
 export const resortById = (id) => RESORTS.find((resort) => resort.id === id) ?? null;
 
 /**
  * Resort named in a query string, or null (the start screen is shown then).
- * Group invites issued before the apps were merged carry only ?grupo=CODE: they open
- * the resort that has the friends feature, so the invite is not lost.
+ * Group invites issued before the apps were merged carry only ?grupo=CODE and all came
+ * from the Baqueira app: they open that resort, so the invite is not lost.
  */
 export function resortFromUrl(search) {
   const params = new URLSearchParams(search);
   if (params.has(RESORT_PARAM)) return resortById(params.get(RESORT_PARAM));
-  return params.has('grupo') ? (RESORTS.find((resort) => resort.features.friends) ?? null) : null;
+  return params.has('grupo') ? resortById(LEGACY_INVITE_RESORT) : null;
 }
 
 /** True when the query string names a resort this app does not have. */

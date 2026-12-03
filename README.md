@@ -77,7 +77,7 @@ Cada persona entra con su cuenta de Google, crea un grupo o se une con un códig
 
 Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se recorta y reduce en el propio móvil a 128 px y se guarda en la base de datos (unos 3–8 KB): el plan gratuito de Firebase no incluye almacenamiento de archivos.
 
-«Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy solo en Baqueira Beret.
+«Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en las dos. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
 
 El **punto de quedada** del grupo (`meetingPoint` en el fichero de la estación; en Baqueira, el Moët Winter Lounge) se destaca siempre en el mapa y en el panel, que indica quién está allí.
 

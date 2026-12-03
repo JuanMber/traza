@@ -89,6 +89,6 @@ export default {
     { id: 'courchevel', name: 'Courchevel 1850', lon: 6.634, lat: 45.415, ele: 1850 },
   ],
   meetingPoint: null,
-  // "Amigos" stays off here until the owner asks for it.
-  features: { friends: false },
+  // Groups are shared by every resort: only administrators create them (database.rules.json).
+  features: { friends: true },
 };

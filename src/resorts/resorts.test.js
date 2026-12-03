@@ -13,7 +13,7 @@ describe('resort registry', () => {
     expect(resortFromUrl(resortHref('baqueira'))).toBe(baqueira);
   });
 
-  test('old group invites open the resort with friends, and unknown ids are flagged', () => {
+  test('old group invites open Baqueira, and unknown ids are flagged', () => {
     expect(resortFromUrl('?grupo=ABC123')).toBe(baqueira);
     expect(resortFromUrl('?estacion=3-vallees&grupo=ABC123')).toBe(vallees);
     expect(resortFromUrl('?sel=pista-4')).toBeNull();
