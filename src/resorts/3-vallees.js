@@ -91,9 +91,9 @@ export default {
   /**
    * The group's usual meeting place: the sun loungers of the Hôtel Marielle in Val Thorens,
    * by the mini club. The map has no feature for it, so it is given by coordinates
-   * (those of the hotel in OpenStreetMap; approximate for the loungers themselves).
+   * (30 m from the hotel of OpenStreetMap towards the piste below it; approximate).
    */
-  meetingPoint: { name: 'Hamacas del Hotel Marielle', lon: 6.580118, lat: 45.296193 },
+  meetingPoint: { name: 'Hamacas del Hotel Marielle', lon: 6.580105, lat: 45.295923 },
   // Groups are shared by every resort: only administrators create them (database.rules.json).
   features: { friends: true },
 };
