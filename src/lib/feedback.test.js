@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { analyticsPath, outsideReferrer, feedbackError, feedbackPayload, goatcounterUrl } from './feedback.js';
+import { analyticsPath, outsideReferrer, visitUrl, feedbackError, feedbackPayload, goatcounterUrl } from './feedback.js';
 
 describe('feedback form', () => {
   test('asks for a real message and a plausible optional email', () => {
@@ -39,5 +39,8 @@ describe('analytics', () => {
     expect(outsideReferrer(`${here}/vieja/?grupo=ABCD2345`, here)).toBe('');
     expect(outsideReferrer('https://otro.example/pagina', here)).toBe('https://otro.example/pagina');
     expect(outsideReferrer('', here)).toBe('');
+    const url = new URL(visitUrl('https://traza.goatcounter.com/count', { path: '/traza/?estacion=baqueira', title: 'Baqueira Beret', referrer: '', screen: '390,844,3' }));
+    expect([...url.searchParams.keys()].sort()).toEqual(['p', 'r', 'rnd', 's', 't']);
+    expect(url.searchParams.get('p')).toBe('/traza/?estacion=baqueira');
   });
 });

@@ -55,6 +55,17 @@ export function outsideReferrer(referrer, origin) {
   }
 }
 
+/**
+ * The one request that records a visit. The app builds it itself instead of loading the
+ * counter's script, which would also send the whole query string of the page.
+ * @param {string} endpoint see goatcounterUrl
+ * @param {{path: string, title: string, referrer: string, screen: string}} visit
+ */
+export function visitUrl(endpoint, { path, title, referrer, screen }) {
+  const params = new URLSearchParams({ p: path, t: title, r: referrer, s: screen, rnd: Math.random().toString(36).slice(2, 7) });
+  return `${endpoint}?${params}`;
+}
+
 /** Address of the GoatCounter endpoint for a site code, or null when the code is not a plain name. */
 export const goatcounterUrl = (code) =>
   typeof code === 'string' && /^[a-z0-9-]{1,60}$/.test(code) ? `https://${code}.goatcounter.com/count` : null;

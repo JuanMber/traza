@@ -9,6 +9,7 @@ import {
   feedbackPayload,
   goatcounterUrl,
   outsideReferrer,
+  visitUrl,
 } from '../lib/feedback.js';
 import { el } from './dom.js';
 
@@ -138,16 +139,20 @@ export function createAbout(dialog, context) {
 }
 
 /**
- * Starts counting visits (GoatCounter: no cookies, no personal data) when a site code is set.
- * @param {string|null} resortId resort on screen, or null on the start screen
+ * Counts the visit (GoatCounter: no cookies, no personal data) when a site code is set.
+ * It sends a single request with the page (start screen or resort), its title, the site the
+ * visit came from and the screen size. Never the address itself: see analyticsPath.
+ * @param {{id: string, name: string}|null} resort resort on screen, or null on the start screen
  */
-export function startAnalytics(resortId) {
+export function startAnalytics(resort) {
   const endpoint = goatcounterUrl(ANALYTICS.goatcounterCode);
   if (!endpoint || import.meta.env.DEV) return;
-  // Read by count.js: the page to record, instead of the full address (see analyticsPath).
-  const path = analyticsPath(window.location.pathname, resortId);
-  window.goatcounter = { path, referrer: outsideReferrer(document.referrer, window.location.origin) };
-  const script = el('script', { src: 'https://gc.zgo.at/count.js', async: true });
-  script.dataset.goatcounter = endpoint;
-  document.head.append(script);
+  const url = visitUrl(endpoint, {
+    path: analyticsPath(window.location.pathname, resort?.id ?? null),
+    title: resort?.name ?? 'Inicio',
+    referrer: outsideReferrer(document.referrer, window.location.origin),
+    screen: `${window.screen.width},${window.screen.height},${window.devicePixelRatio || 1}`,
+  });
+  // no-referrer: the browser must not attach the page address (with its query) to the request.
+  fetch(url, { mode: 'no-cors', credentials: 'omit', keepalive: true, referrerPolicy: 'no-referrer' }).catch(() => null);
 }
