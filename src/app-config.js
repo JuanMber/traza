@@ -13,4 +13,4 @@ export const AUTHOR = {
 export const FEEDBACK = { web3formsKey: 'd25d8143-cdec-4ee6-8a63-9a7ccac74a3c' };
 
 /** Visit counter. The code is the GoatCounter site name: 'traza' for traza.goatcounter.com. */
-export const ANALYTICS = { goatcounterCode: null };
+export const ANALYTICS = { goatcounterCode: 'traza' };
