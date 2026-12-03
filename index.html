@@ -6,7 +6,7 @@
     <meta name="description" content="Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo." />
     <meta name="theme-color" content="#f4f7fb" />
     <title>Pistas 3D · Mapas de esquí en 3D</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1b2c'/%3E%3Cpath d='M3 25 12 9l5 8 4-5 8 13z' fill='%23f4f7fb'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
   </head>
   <body data-season="winter" data-sheet="none">
     <main id="home" class="home" aria-label="Elegir estación"></main>
@@ -33,13 +33,13 @@
         <h2 class="sheet__title">Capas y vistas</h2>
       </div>
       <div class="dock__items">
-        <div class="segmented" role="group" aria-label="Temporada">
-          <button type="button" data-action="winter" aria-pressed="true">Invierno</button>
-          <button type="button" data-action="summer" aria-pressed="false">Verano</button>
+        <div class="segmented" role="group" aria-label="Estilo del mapa">
+          <button type="button" data-action="winter" aria-pressed="true">Nieve</button>
+          <button type="button" data-action="summer" aria-pressed="false">Foto aérea</button>
         </div>
         <button type="button" class="dock__button" data-action="lifts" aria-pressed="true">Remontes</button>
         <button type="button" class="dock__button" data-action="names" aria-pressed="true">Nombres</button>
-        <button type="button" class="dock__button" data-action="sun" aria-pressed="false">Sol y sombra</button>
+        <button type="button" class="dock__button" data-action="sun" aria-pressed="false">Sombras</button>
         <button type="button" class="dock__button dock__button--go" data-action="home">Inicio</button>
         <button type="button" class="dock__button dock__button--go" data-action="overview">Todo el dominio</button>
         <a class="dock__button dock__button--switch" href="./">Cambiar de estación</a>

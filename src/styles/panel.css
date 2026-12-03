@@ -53,33 +53,50 @@
   padding: 0 var(--space-4);
 }
 
+/* Categories: a row of pills under the search box */
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(5, auto);
-  padding: 4px;
-  background: var(--surface-sunk);
-  border-radius: var(--pill);
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin: 0 calc(var(--space-4) * -1);
+  padding: 0 var(--space-4) 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab {
-  padding: 9px 6px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--ink-soft);
-  background: none;
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: baseline;
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--surface-sunk);
   border: 0;
   border-radius: var(--pill);
   transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
 
+.tab__count {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
 .tab:hover {
-  color: var(--ink);
+  background: var(--line-strong);
 }
 
 .tab[aria-selected='true'] {
-  color: var(--ink);
-  background: var(--surface-solid);
-  box-shadow: 0 1px 3px rgb(14 27 44 / 0.16);
+  color: var(--surface-solid);
+  background: var(--accent);
+}
+
+.tab[aria-selected='true'] .tab__count {
+  color: rgb(255 255 255 / 0.8);
 }
 
 .search {

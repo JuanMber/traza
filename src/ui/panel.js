@@ -9,9 +9,11 @@ import {
   FOOD_LABELS,
   LIFT_LABELS,
   TABS,
-  kindOfTab,
+  categoryCounts,
+  collectionOf,
   listItems,
   pisteSummary,
+  searchAll,
 } from './catalog.js';
 import { el, formatLength, formatMetres } from './dom.js';
 
@@ -64,6 +66,19 @@ function row(item, kind, isSelected, onSelect, status) {
   ]);
 }
 
+/** Figure beside a section title; a search that was cut short says so: "25 de 80". */
+function sectionCount({ items, total = items.length }) {
+  return total > items.length ? `${items.length} de ${total}` : String(total);
+}
+
+/** Line above the list: how many items, or how many results the search found. */
+function countText(sections, state, isSearching) {
+  const total = sections.reduce((sum, section) => sum + (section.total ?? section.items.length), 0);
+  if (isSearching) return total === 0 ? 'Nada con ese nombre en la estación' : `${total} resultados en toda la estación`;
+  const { noun } = TABS.find((tab) => tab.id === state.tab);
+  return total === 0 ? `Sin ${noun} que coincidan` : `${total} ${noun}`;
+}
+
 /**
  * @param {HTMLElement} root
  * @param {object} data
@@ -74,21 +89,30 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
   const summary = pisteSummary(data.pistes);
   const namedLifts = data.lifts.filter((lift) => lift.name).length;
 
-  const tabButtons = TABS.map((tab) =>
-    el('button', {
-      className: 'tab',
-      type: 'button',
-      role: 'tab',
-      text: tab.label,
-      onClick: () => store.set({ tab: tab.id }),
-      dataset: { tab: tab.id },
-    }),
+  // Categories to browse. Picking one also leaves the search, which looks in all of them.
+  const counts = categoryCounts(data);
+  // A category shows while it has anything at all, so a selection always has its pill.
+  const tabButtons = TABS.filter((tab) => collectionOf(data, tab.kind).length > 0).map((tab) =>
+    el(
+      'button',
+      {
+        className: 'tab',
+        type: 'button',
+        role: 'tab',
+        onClick: () => {
+          search.value = '';
+          store.set({ tab: tab.id, query: '' });
+        },
+        dataset: { tab: tab.id },
+      },
+      [el('span', { text: tab.label }), el('span', { className: 'tab__count', text: String(counts[tab.id]) })],
+    ),
   );
   const search = el('input', {
     className: 'search',
     type: 'search',
-    placeholder: 'Buscar por nombre',
-    'aria-label': 'Buscar por nombre',
+    placeholder: 'Buscar pistas, remontes, sitios…',
+    'aria-label': 'Buscar en toda la estación',
     autocomplete: 'off',
     onInput: (event) => store.set({ query: event.target.value }),
   });
@@ -136,6 +160,7 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
     }),
   );
   const serviceRow = el('div', { className: 'chips chips--scroll', role: 'group', 'aria-label': 'Tipo de servicio' }, serviceChips);
+  const zoneRow = el('div', { className: 'chips chips--scroll', role: 'group', 'aria-label': 'Sector' }, zoneChips);
   const diffRow = el('div', { className: 'chips chips--diff', role: 'group', 'aria-label': 'Dificultad' }, diffChips);
   const count = el('p', { className: 'panel__count', 'aria-live': 'polite' });
   const list = el('div', { className: 'list' });
@@ -158,37 +183,35 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
       locationLine,
     ]),
     el('div', { className: 'panel__body sheet__scroll' }, [
-      el('div', { className: 'tabs', role: 'tablist' }, tabButtons),
       search,
+      el('div', { className: 'tabs', role: 'tablist', 'aria-label': 'Categorías' }, tabButtons),
       diffRow,
       serviceRow,
-      el('div', { className: 'chips chips--scroll', role: 'group', 'aria-label': 'Sector' }, zoneChips),
+      zoneRow,
       el('div', { className: 'panel__meta' }, [count, openChip]),
       list,
     ]),
   );
 
   function renderList(state) {
-    const sections = listItems(data, state);
+    const isSearching = state.query.trim() !== '';
+    const sections = isSearching ? searchAll(data, state.query) : listItems(data, state);
     const statuses = state.live?.statuses ?? {};
-    const total = sections.reduce((sum, section) => sum + section.items.length, 0);
-    const { noun } = TABS.find((tab) => tab.id === state.tab);
-    count.textContent = total === 0 ? `Sin ${noun} que coincidan` : `${total} ${noun}`;
+    count.textContent = countText(sections, state, isSearching);
     const selectedKey = state.selected ? `${state.selected.kind}:${state.selected.id}` : null;
-    const kind = kindOfTab(state.tab);
     list.replaceChildren(
       ...sections.map((section) =>
         el('section', {}, [
           el('h2', { className: 'list__zone' }, [
             el('span', { text: section.zone }),
-            el('span', { className: 'list__zone-count', text: String(section.items.length) }),
+            el('span', { className: 'list__zone-count', text: sectionCount(section) }),
           ]),
           el(
             'ul',
             { className: 'list__rows' },
             section.items.map((item) => {
-              const key = `${kind}:${item.id}`;
-              return row(item, kind, selectedKey === key, onSelect, statuses[key]?.status);
+              const key = `${section.kind}:${item.id}`;
+              return row(item, section.kind, selectedKey === key, onSelect, statuses[key]?.status);
             }),
           ),
         ]),
@@ -197,21 +220,24 @@ export function createPanel(root, data, store, { onSelect, onZone }) {
   }
 
   function renderControls(state) {
+    const isSearching = state.query.trim() !== '';
     for (const button of tabButtons) {
-      button.setAttribute('aria-selected', String(button.dataset.tab === state.tab));
+      button.setAttribute('aria-selected', String(!isSearching && button.dataset.tab === state.tab));
     }
+    // The search looks everywhere, so the filters of one category do not apply to it.
+    zoneRow.hidden = isSearching;
     for (const chip of diffChips) {
       chip.setAttribute('aria-pressed', String(!state.hiddenDiffs.includes(chip.dataset.diff)));
     }
     for (const chip of zoneChips) {
       chip.setAttribute('aria-pressed', String((state.zone ?? '') === chip.dataset.zone));
     }
-    diffRow.hidden = state.tab !== 'pistes';
-    serviceRow.hidden = state.tab !== 'services' || serviceChips.length === 0;
+    diffRow.hidden = isSearching || state.tab !== 'pistes';
+    serviceRow.hidden = isSearching || state.tab !== 'services' || serviceChips.length === 0;
     for (const chip of serviceChips) {
       chip.setAttribute('aria-pressed', String(state.serviceKind === chip.dataset.kind));
     }
-    openChip.hidden = !state.live || (state.tab !== 'pistes' && state.tab !== 'lifts');
+    openChip.hidden = isSearching || !state.live || (state.tab !== 'pistes' && state.tab !== 'lifts');
     openChip.setAttribute('aria-pressed', String(state.onlyOpen));
   }
 

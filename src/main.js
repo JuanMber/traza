@@ -9,7 +9,7 @@ import './styles/about.css';
 
 import { loadMapData, resortDataUrl } from './data.js';
 import { createLiveFeed } from './live.js';
-import { createStore, readUrlState, writeUrlState } from './store.js';
+import { createStore, readUrlState, sunClockOf, writeUrlState } from './store.js';
 import { buildLive, closedKeys } from './lib/live.js';
 import { SUN_SEASONS, formatClock, sunDirection } from './lib/sun.js';
 import { describeLocation, locationErrorText, locationText } from './lib/location.js';
@@ -71,7 +71,11 @@ function bindDock(view, store) {
     summer: () => store.set({ season: 'summer' }),
     lifts: () => store.set({ liftsVisible: !store.get().liftsVisible }),
     names: () => store.set({ namesVisible: !store.get().namesVisible }),
-    sun: () => (store.set({ sunOn: !store.get().sunOn }), closeLayers()),
+    // Shadows open at the current time of day; the slider moves from there.
+    sun: () => {
+      store.set(store.get().sunOn ? { sunOn: false } : { sunOn: true, sunMinutes: sunClockOf(new Date()) });
+      closeLayers();
+    },
     locate: () => store.set({ locating: !store.get().locating, me: null }),
     weather: () => toggleSheet(store, 'weather'),
   };
@@ -153,7 +157,7 @@ function meetingPin(meeting, onClick) {
 function renderCredits({ meta, resort }) {
   const live = resort.liveResorts.length > 0 ? ' · Estado: open-piste (CC BY 4.0)' : '';
   $('credits').replaceChildren(
-    el('span', { text: `Mapa no oficial · datos del ${meta.generated} · ` }),
+    el('span', { text: `${APP_NAME} · mapa orientativo · datos del ${meta.generated} · ` }),
     el('span', { text: `${resort.terrainCredit} · Trazados © colaboradores de OpenStreetMap · ` }),
     el('span', { text: `Tiempo: Open-Meteo${live}` }),
   );

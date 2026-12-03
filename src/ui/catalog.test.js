@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { collectionOf, kindOfTab, listItems, pisteSummary, tabOfKind } from './catalog.js';
-import { readUrlState, writeUrlState } from '../store.js';
+import { categoryCounts, collectionOf, kindOfTab, listItems, pisteSummary, searchAll, tabOfKind } from './catalog.js';
+import { readUrlState, sunClockOf, writeUrlState } from '../store.js';
 
 const data = {
   resort: { zoneOrder: ['Baqueira', 'Beret', 'Baciver', 'Bonaigua'] },
@@ -81,6 +81,23 @@ describe('url state', () => {
     expect(one.flatMap((section) => section.items).map((item) => item.name)).toEqual(['Farmacia Aran']);
     expect(tabOfKind('service')).toBe('services');
     expect(readUrlState('?sel=servicio-3').selected).toEqual({ kind: 'service', id: 3 });
+  });
+
+  test('searches every category at once', () => {
+    const sections = searchAll(data, ' OS');
+    expect(sections.map((section) => [section.zone, section.kind, section.items.map((item) => item.name)])).toEqual([
+      ['Comer', 'food', ['Cafetería Bosque']],
+      ['Servicios', 'service', ['Aseos']],
+    ]);
+    expect(searchAll(data, '   ')).toEqual([]);
+    expect(listItems(data, filters)[0].kind).toBe('piste');
+    expect(categoryCounts(data)).toMatchObject({ pistes: 3, lifts: 1, food: 1, services: 2, cams: 0 });
+  });
+
+  test('the sun slider opens at the current time, inside its range', () => {
+    expect(sunClockOf(new Date(2026, 11, 3, 10, 52))).toBe(645);
+    expect(sunClockOf(new Date(2026, 11, 3, 3, 0))).toBe(360);
+    expect(sunClockOf(new Date(2026, 11, 3, 23, 30))).toBe(1260);
   });
 
   test('defaults are left out of the URL', () => {

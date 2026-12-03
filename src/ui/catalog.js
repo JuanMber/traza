@@ -77,8 +77,33 @@ export function listItems(data, { tab, query, zone, hiddenDiffs, onlyOpen = fals
   });
   return data.resort.zoneOrder.map((name) => ({
     zone: name,
+    kind,
     items: matches.filter((item) => item.zone === name),
   })).filter((section) => section.items.length > 0);
+}
+
+const SEARCH_LIMIT_PER_KIND = 25;
+
+/**
+ * Everything whose name matches the query, whatever its kind: one section per kind
+ * (titled like its category), best matches first. Empty for a blank query.
+ * @returns {Array<{zone: string, kind: string, items: object[], total: number}>}
+ */
+export function searchAll(data, query) {
+  const needle = normalizeText(query.trim());
+  if (!needle) return [];
+  return TABS.map((tab) => {
+    const matches = collectionOf(data, tab.kind)
+      .filter((item) => item.name && normalizeText(item.name).includes(needle))
+      // The earlier the match sits in the name, the higher it ranks.
+      .sort((a, b) => normalizeText(a.name).indexOf(needle) - normalizeText(b.name).indexOf(needle));
+    return { zone: tab.label, kind: tab.kind, items: matches.slice(0, SEARCH_LIMIT_PER_KIND), total: matches.length };
+  }).filter((section) => section.items.length > 0);
+}
+
+/** Named features of each category, for the counts next to their names. */
+export function categoryCounts(data) {
+  return Object.fromEntries(TABS.map((tab) => [tab.id, collectionOf(data, tab.kind).filter((item) => item.name).length]));
 }
 
 /** Named pistes per difficulty, and their total length in km. */

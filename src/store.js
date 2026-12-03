@@ -28,6 +28,14 @@ export const SEASONS = ['winter', 'summer'];
 export const SUN_MIN_MINUTES = 6 * 60;
 export const SUN_MAX_MINUTES = 21 * 60;
 export const SUN_DEFAULT_MINUTES = 11 * 60;
+const SUN_STEP_MINUTES = 15;
+
+/** Clock time for the sun slider: rounded to its step and kept inside its range. */
+export function sunClockOf(date) {
+  const minutes = date.getHours() * 60 + date.getMinutes();
+  const stepped = Math.round(minutes / SUN_STEP_MINUTES) * SUN_STEP_MINUTES;
+  return Math.min(Math.max(stepped, SUN_MIN_MINUTES), SUN_MAX_MINUTES);
+}
 
 const URL_KINDS = { pista: 'piste', remonte: 'lift', comer: 'food', servicio: 'service', webcam: 'cam' };
 const urlWordOf = (kind) => Object.keys(URL_KINDS).find((word) => URL_KINDS[word] === kind);

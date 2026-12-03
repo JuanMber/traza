@@ -21,11 +21,12 @@ function resortCard(resort) {
 export function renderHome(root, { appName, resorts, notice = null }) {
   const parts = [
     el('header', { className: 'home__head' }, [
+      el('img', { className: 'home__logo', src: `${import.meta.env.BASE_URL}logo.svg`, alt: '', width: 84, height: 84 }),
       el('p', { className: 'eyebrow', text: 'Mapas de esquí en 3D' }),
       el('h1', { className: 'home__title', text: appName }),
       el('p', {
         className: 'home__lead',
-        text: 'Pistas, remontes, sitios para comer, webcams, tiempo y sol y sombra sobre el relieve real. Elige estación.',
+        text: 'Pistas, remontes, sitios para comer, webcams, tiempo y sombras a cualquier hora sobre el relieve real. Elige estación.',
       }),
     ]),
     notice && el('p', { className: 'home__notice', role: 'alert', text: notice }),
