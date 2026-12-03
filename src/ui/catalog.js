@@ -38,8 +38,8 @@ export const TABS = [
   { id: 'pistes', kind: 'piste', label: 'Pistas', noun: 'pistas' },
   { id: 'lifts', kind: 'lift', label: 'Remontes', noun: 'remontes' },
   { id: 'food', kind: 'food', label: 'Comer', noun: 'sitios' },
-  { id: 'services', kind: 'service', label: 'Servicios', noun: 'servicios' },
   { id: 'cams', kind: 'cam', label: 'Webcams', noun: 'webcams' },
+  { id: 'services', kind: 'service', label: 'Servicios', noun: 'servicios' },
 ];
 
 export const tabOfKind = (kind) => TABS.find((tab) => tab.kind === kind)?.id ?? 'pistes';

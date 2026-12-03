@@ -5,13 +5,19 @@ const ARRIVED_M = 80;
 const COLLECTIONS = { food: 'food', lift: 'lifts', piste: 'pistes' };
 
 /**
- * Finds the meeting place and returns the data with its name spelled as configured
- * (OpenStreetMap may have it wrong). The original data is not modified.
+ * Finds the meeting place. It is either a feature of the map singled out by name, returned
+ * with its name spelled as configured (OpenStreetMap may have it wrong), or a bare point
+ * given by coordinates for places the map has no feature for (then `kind` and `id` are null).
+ * The original data is not modified.
  * @param {object} data map data
- * @param {{kind: string, match: string, name: string}|null} spec
- * @returns {{data: object, point: {kind: string, id: number, name: string, x: number, z: number}|null}}
+ * @param {{kind: string, match: string, name: string}|{name: string, lon: number, lat: number}|null} spec
+ * @returns {{data: object, point: {kind: string|null, id: number|null, name: string, x: number, z: number}|null}}
  */
 export function findMeetingPoint(data, spec) {
+  if (spec && Number.isFinite(spec.lon) && Number.isFinite(spec.lat)) {
+    const [x, z] = data.frame.fromLonLat(spec.lon, spec.lat).map(Math.round);
+    return { data, point: { kind: null, id: null, name: spec.name, x, z } };
+  }
   const collection = spec ? COLLECTIONS[spec.kind] : null;
   const items = collection ? data[collection] ?? [] : [];
   const needle = spec ? normalizeText(spec.match) : '';

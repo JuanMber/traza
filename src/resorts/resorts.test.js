@@ -33,6 +33,13 @@ describe('resort registry', () => {
     for (const point of [...resort.places, ...resort.weatherSites]) {
       expect(resort.zoneOrder).toContain(resort.zoneOf(point.lon, point.lat));
     }
+    const meeting = resort.meetingPoint;
+    if (meeting && 'lon' in meeting) {
+      expect(meeting.lon).toBeGreaterThan(resort.area.west);
+      expect(meeting.lon).toBeLessThan(resort.area.east);
+      expect(meeting.lat).toBeGreaterThan(resort.area.south);
+      expect(meeting.lat).toBeLessThan(resort.area.north);
+    }
     for (const bulletin of resort.liveResorts) {
       for (const zone of bulletin.zones) expect(resort.zoneOrder).toContain(zone);
     }

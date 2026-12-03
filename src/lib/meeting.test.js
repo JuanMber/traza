@@ -22,6 +22,13 @@ describe('meeting point', () => {
     expect(findMeetingPoint(data, null)).toEqual({ data, point: null });
   });
 
+  test('a place given by coordinates becomes a bare point', () => {
+    const withFrame = { ...data, frame: { fromLonLat: (lon, lat) => [lon * 1000 + 0.4, lat * -1000] } };
+    const { data: same, point } = findMeetingPoint(withFrame, { name: 'Hamacas', lon: 6.58, lat: 45.296 });
+    expect(point).toEqual({ kind: null, id: null, name: 'Hamacas', x: 6580, z: -45296 });
+    expect(same).toBe(withFrame);
+  });
+
   test('someone within 80 m is at the meeting point', () => {
     const point = { x: 100, z: 100 };
     expect(isAtMeetingPoint(point, { x: 150, z: 140 })).toBe(true);

@@ -139,7 +139,7 @@ function renderSun(state, site) {
   $('sun-note').textContent = `${SUN_SEASONS[state.season].label} · ${height}`;
 }
 
-/** Pin of the group's usual meeting place: always on the map, opens its card. */
+/** Pin of the group's usual meeting place: always on the map. */
 function meetingPin(meeting, onClick) {
   return el(
     'button',
@@ -333,7 +333,11 @@ async function start(resort) {
     renderChrome(state);
   });
 
-  if (meeting) view.addPin(meeting.x, meeting.z, meetingPin(meeting, () => select({ kind: meeting.kind, id: meeting.id })));
+  if (meeting) {
+    // A meeting place that is a feature opens its card; a bare point just centres the map on it.
+    const open = () => (meeting.kind ? select({ kind: meeting.kind, id: meeting.id }) : view.flyToPoint(meeting.x, meeting.z));
+    view.addPin(meeting.x, meeting.z, meetingPin(meeting, open));
+  }
 
   // Friends: only where the resort enables it and a Firebase project is configured.
   // An invite link carries ?grupo=CODE.
