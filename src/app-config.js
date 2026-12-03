@@ -2,8 +2,8 @@
 
 /** Shown as "Creado por …" with a link, in the About dialog and on the start screen. */
 export const AUTHOR = {
-  name: null, // e.g. 'Nombre Apellido'
-  url: null, // e.g. 'https://www.linkedin.com/in/usuario/'
+  name: 'Juan Bernal',
+  url: 'https://www.linkedin.com/in/juanmbernal82',
 };
 
 /**

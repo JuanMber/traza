@@ -19,7 +19,7 @@ function resortCard(resort) {
  * @param {{appName: string, resorts: object[], notice?: string|null}} content
  */
 export function renderHome(root, { appName, resorts, notice = null }) {
-  root.replaceChildren(
+  const parts = [
     el('header', { className: 'home__head' }, [
       el('p', { className: 'eyebrow', text: 'Mapas de esquí en 3D' }),
       el('h1', { className: 'home__title', text: appName }),
@@ -35,5 +35,6 @@ export function renderHome(root, { appName, resorts, notice = null }) {
       authorLine(),
       el('button', { className: 'home__about', type: 'button', dataset: { about: '' }, text: 'Acerca de' }),
     ]),
-  );
+  ];
+  root.replaceChildren(...parts.filter(Boolean));
 }
