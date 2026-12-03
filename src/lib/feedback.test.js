@@ -11,23 +11,23 @@ describe('feedback form', () => {
   });
 
   test('builds the request, leaving out an empty email', () => {
-    const context = { key: 'k', appName: 'Pistas 3D', resort: 'Baqueira Beret' };
+    const context = { key: 'k', appName: 'Traza', resort: 'Baqueira Beret' };
     expect(feedbackPayload({ message: '  Muy útil el mapa  ', email: '' }, context)).toEqual({
       access_key: 'k',
-      subject: 'Opinión sobre Pistas 3D (Baqueira Beret)',
-      from_name: 'Pistas 3D',
+      subject: 'Opinión sobre Traza (Baqueira Beret)',
+      from_name: 'Traza',
       message: 'Muy útil el mapa',
       botcheck: '',
     });
     const withEmail = feedbackPayload({ message: 'Muy útil el mapa', email: ' a@b.es ' }, { ...context, resort: null });
     expect(withEmail.email).toBe('a@b.es');
-    expect(withEmail.subject).toBe('Opinión sobre Pistas 3D');
+    expect(withEmail.subject).toBe('Opinión sobre Traza');
   });
 });
 
 describe('analytics', () => {
   test('only plain site codes become an address', () => {
-    expect(goatcounterUrl('pistas3d')).toBe('https://pistas3d.goatcounter.com/count');
+    expect(goatcounterUrl('traza')).toBe('https://traza.goatcounter.com/count');
     expect(goatcounterUrl('evil.com/x')).toBeNull();
     expect(goatcounterUrl(null)).toBeNull();
   });

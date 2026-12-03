@@ -1,8 +1,8 @@
-# Pistas 3D
+# Traza
 
 Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo sobre el relieve real. Una sola aplicación para todas las estaciones; hoy incluye **Les 3 Vallées** y **Baqueira Beret**. Es una web estática: el mapa no necesita servidor ni base de datos. La función opcional «Amigos» usa Firebase (plan gratuito).
 
-«Pistas 3D» es un nombre provisional: se cambia en `APP_NAME` (`src/resorts/index.js`), `index.html` y `package.json`.
+El nombre de la app se cambia en `APP_NAME` (`src/resorts/index.js`), `index.html` y `package.json`.
 
 ## Usarlo en local
 

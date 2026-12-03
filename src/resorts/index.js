@@ -3,8 +3,8 @@
 import baqueira from './baqueira.js';
 import troisVallees from './3-vallees.js';
 
-/** Working name of the app, shown on the start screen and in the page title. */
-export const APP_NAME = 'Pistas 3D';
+/** Name of the app, shown on the start screen and in the page title. */
+export const APP_NAME = 'Traza';
 
 /** Query parameter that carries the resort: ?estacion=baqueira */
 export const RESORT_PARAM = 'estacion';

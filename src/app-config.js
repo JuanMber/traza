@@ -12,5 +12,5 @@ export const AUTHOR = {
  */
 export const FEEDBACK = { web3formsKey: null };
 
-/** Visit counter. The code is the GoatCounter site name: 'pistas3d' for pistas3d.goatcounter.com. */
+/** Visit counter. The code is the GoatCounter site name: 'traza' for traza.goatcounter.com. */
 export const ANALYTICS = { goatcounterCode: null };

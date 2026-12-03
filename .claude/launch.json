@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "pistas-3d", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5185 },
+    { "name": "traza", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5185 },
     { "name": "firebase-emulators", "runtimeExecutable": "npm", "runtimeArgs": ["run", "emulators"], "port": 9000 }
   ]
 }
