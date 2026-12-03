@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { feedbackError, feedbackPayload, goatcounterUrl } from './feedback.js';
+import { analyticsPath, outsideReferrer, feedbackError, feedbackPayload, goatcounterUrl } from './feedback.js';
 
 describe('feedback form', () => {
   test('asks for a real message and a plausible optional email', () => {
@@ -30,5 +30,14 @@ describe('analytics', () => {
     expect(goatcounterUrl('traza')).toBe('https://traza.goatcounter.com/count');
     expect(goatcounterUrl('evil.com/x')).toBeNull();
     expect(goatcounterUrl(null)).toBeNull();
+  });
+
+  test('records the resort and nothing else from the address', () => {
+    expect(analyticsPath('/traza/', 'baqueira')).toBe('/traza/?estacion=baqueira');
+    expect(analyticsPath('/traza/', null)).toBe('/traza/');
+    const here = 'https://example.github.io';
+    expect(outsideReferrer(`${here}/vieja/?grupo=ABCD2345`, here)).toBe('');
+    expect(outsideReferrer('https://otro.example/pagina', here)).toBe('https://otro.example/pagina');
+    expect(outsideReferrer('', here)).toBe('');
   });
 });

@@ -1,7 +1,15 @@
 // "Acerca de" dialog: what the app is, who made it, where the data comes from, and the feedback form.
 // Also starts the visit counter. Author, form and counter only appear once set in app-config.js.
 import { ANALYTICS, AUTHOR, FEEDBACK } from '../app-config.js';
-import { FEEDBACK_ENDPOINT, MESSAGE_MAX, feedbackError, feedbackPayload, goatcounterUrl } from '../lib/feedback.js';
+import {
+  FEEDBACK_ENDPOINT,
+  MESSAGE_MAX,
+  analyticsPath,
+  feedbackError,
+  feedbackPayload,
+  goatcounterUrl,
+  outsideReferrer,
+} from '../lib/feedback.js';
 import { el } from './dom.js';
 
 const SEND_TIMEOUT_MS = 15000;
@@ -129,10 +137,16 @@ export function createAbout(dialog, context) {
   }
 }
 
-/** Starts counting visits (GoatCounter: no cookies, no personal data) when a site code is set. */
-export function startAnalytics() {
+/**
+ * Starts counting visits (GoatCounter: no cookies, no personal data) when a site code is set.
+ * @param {string|null} resortId resort on screen, or null on the start screen
+ */
+export function startAnalytics(resortId) {
   const endpoint = goatcounterUrl(ANALYTICS.goatcounterCode);
   if (!endpoint || import.meta.env.DEV) return;
+  // Read by count.js: the page to record, instead of the full address (see analyticsPath).
+  const path = analyticsPath(window.location.pathname, resortId);
+  window.goatcounter = { path, referrer: outsideReferrer(document.referrer, window.location.origin) };
   const script = el('script', { src: 'https://gc.zgo.at/count.js', async: true });
   script.dataset.goatcounter = endpoint;
   document.head.append(script);

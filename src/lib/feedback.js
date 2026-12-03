@@ -34,6 +34,27 @@ export function feedbackPayload({ message, email, botcheck = '' }, { key, appNam
   };
 }
 
+/**
+ * What the visit counter records as the page: the start screen, or one resort.
+ * Nothing else from the address is ever sent: a link may carry a group invite code
+ * (?grupo=…), which is a key to that group, or the piste someone is looking at.
+ * @param {string} pathname location.pathname
+ * @param {string|null} resortId id of the resort on screen, or null on the start screen
+ */
+export const analyticsPath = (pathname, resortId) => (resortId ? `${pathname}?estacion=${resortId}` : pathname);
+
+/**
+ * Where the visit came from, only when it is another site. A referrer on this same site is
+ * dropped: the old per-resort pages redirect here and their address may carry an invite code.
+ */
+export function outsideReferrer(referrer, origin) {
+  try {
+    return new URL(referrer).origin === origin ? '' : referrer;
+  } catch {
+    return ''; // no referrer, or not a URL
+  }
+}
+
 /** Address of the GoatCounter endpoint for a site code, or null when the code is not a plain name. */
 export const goatcounterUrl = (code) =>
   typeof code === 'string' && /^[a-z0-9-]{1,60}$/.test(code) ? `https://${code}.goatcounter.com/count` : null;

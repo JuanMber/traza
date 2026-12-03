@@ -396,8 +396,8 @@ function showHome() {
   createAbout($('about'), { appName: APP_NAME, resortName: null });
 }
 
-startAnalytics();
 const resort = resortFromUrl(window.location.search);
+startAnalytics(resort?.id ?? null);
 if (resort) {
   start(resort).catch((error) => {
     showStatus(`No se pudo cargar el mapa. ${error instanceof Error ? error.message : ''}`, true);
