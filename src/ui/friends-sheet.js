@@ -1,8 +1,6 @@
 // DOM of the "Amigos" sheet, rebuilt from the controller's state on every change.
-import { colorOf } from '../lib/friends.js';
-import { avatarDisc } from './avatar.js';
+import { colorOf, initials } from '../lib/friends.js';
 import { el } from './dom.js';
-import { daySection } from './friends-day.js';
 
 const spacedCode = (code) => `${code.slice(0, 4)} ${code.slice(4)}`;
 
@@ -120,6 +118,17 @@ function shareToggle(state, on) {
       }),
     ]),
   ]);
+}
+
+/** Round avatar: the photo when there is one, the initials on the person's colour otherwise. */
+function avatarDisc({ name, photo, color }, className = 'avatar__disc') {
+  const disc = el('span', { className, style: { '--avatar': color }, text: initials(name) });
+  if (photo) {
+    const image = el('img', { className: 'avatar__photo', src: photo, alt: '', referrerpolicy: 'no-referrer' });
+    image.addEventListener('error', () => image.remove());
+    disc.append(image);
+  }
+  return disc;
 }
 
 /** Your own avatar and name, as the group sees them. */
@@ -249,7 +258,6 @@ function inGroupView(state, on) {
     others.length === 0
       ? note('Aún no hay nadie más. Pulsa «Invitar» y envía el enlace.')
       : el('ul', { className: 'friends__list' }, others.map((member) => memberRow(member, on))),
-    daySection(state, on),
     groupsSection(state, on),
     el('div', { className: 'friends__foot' }, [
       action('Salir de este grupo', on.leave, 'link', state.busy),

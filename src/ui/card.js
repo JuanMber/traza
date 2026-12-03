@@ -142,45 +142,11 @@ function queueLink(lift, cams, onSelect) {
 }
 
 /**
- * "I have skied this one": only for people in a group, who see each other's day (ui/friends.js).
- * @param {{count: number, full: boolean, busy: boolean, error: string|null, add: Function, undo: Function}|null} log
- */
-function runLog(log) {
-  if (!log) return null;
-  const times = log.count === 1 ? 'Hoy la has bajado 1 vez' : `Hoy la has bajado ${log.count} veces`;
-  return el('div', { className: 'card__run' }, [
-    el('button', {
-      className: 'card__run-add',
-      type: 'button',
-      text: log.count > 0 ? 'Apuntar otra bajada' : 'La he bajado',
-      disabled: log.full || log.busy,
-      onClick: log.add,
-    }),
-    el('p', { className: 'card__run-note' }, [
-      el('span', { text: log.count > 0 ? times : 'Se apunta en el día de tu grupo.' }),
-      log.count > 0 &&
-        el('button', {
-          className: 'card__run-undo',
-          type: 'button',
-          text: 'Deshacer la última',
-          disabled: log.busy,
-          onClick: log.undo,
-        }),
-    ]),
-    log.error && el('p', { className: 'card__run-error', role: 'alert', text: log.error }),
-  ]);
-}
-
-/**
  * @param {HTMLElement} root
  * @param {object} data
- * @param {object} handlers
- * @param {() => void} handlers.onClose
- * @param {() => void} handlers.onFocus
- * @param {(selection: object) => void} handlers.onSelect
- * @param {(pisteId: number) => object|null} [handlers.runsFor] see runLog
+ * @param {{onClose: () => void, onFocus: () => void, onSelect: (selection: object) => void}} handlers
  */
-export function createCard(root, data, { onClose, onFocus, onSelect, runsFor = () => null }) {
+export function createCard(root, data, { onClose, onFocus, onSelect }) {
   /** @param {{kind: string, id: number}|null} selected @param {object|null} live */
   function render(selected, live = null) {
     const feature = findFeature(data, selected);
@@ -204,7 +170,6 @@ export function createCard(root, data, { onClose, onFocus, onSelect, runsFor = (
       selected.kind === 'lift' && queueLink(feature, data.cams ?? [], onSelect),
       selected.kind === 'cam' && camImage(feature),
       websiteLink(feature, presenter.linkText),
-      selected.kind === 'piste' && runLog(runsFor(feature.id)),
       el('button', { className: 'card__focus', type: 'button', text: 'Centrar en el mapa', onClick: onFocus }),
     ];
     root.replaceChildren(...parts.filter(Boolean));
