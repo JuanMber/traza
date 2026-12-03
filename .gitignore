@@ -1,0 +1,7 @@
+node_modules
+dist
+raw
+public/data/*/live.json
+
+# Firebase emulators
+*-debug.log

@@ -1,0 +1,37 @@
+// Start screen: the list of resorts. Each card is a plain link, so it works without the map.
+import { resortHref } from '../resorts/index.js';
+import { el } from './dom.js';
+
+function resortCard(resort) {
+  return el('li', {}, [
+    el('a', { className: 'home__card', href: resortHref(resort.id) }, [
+      el('span', { className: 'home__region', text: resort.region }),
+      el('span', { className: 'home__name', text: resort.name }),
+      el('span', { className: 'home__blurb', text: resort.blurb }),
+      el('span', { className: 'home__go', text: 'Abrir el mapa →' }),
+    ]),
+  ]);
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {{appName: string, resorts: object[], notice?: string|null}} content
+ */
+export function renderHome(root, { appName, resorts, notice = null }) {
+  root.replaceChildren(
+    el('header', { className: 'home__head' }, [
+      el('p', { className: 'eyebrow', text: 'Mapas de esquí en 3D' }),
+      el('h1', { className: 'home__title', text: appName }),
+      el('p', {
+        className: 'home__lead',
+        text: 'Pistas, remontes, sitios para comer, webcams, tiempo y sol y sombra sobre el relieve real. Elige estación.',
+      }),
+    ]),
+    notice && el('p', { className: 'home__notice', role: 'alert', text: notice }),
+    el('ul', { className: 'home__list' }, resorts.map(resortCard)),
+    el('p', {
+      className: 'home__foot',
+      text: 'Mapas no oficiales hechos con datos abiertos: IGN España, IGN France, OpenStreetMap, Open-Meteo y open-piste.',
+    }),
+  );
+}

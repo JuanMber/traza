@@ -1,0 +1,100 @@
+# Pistas 3D
+
+Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo sobre el relieve real. Una sola aplicación para todas las estaciones; hoy incluye **Les 3 Vallées** y **Baqueira Beret**. Es una web estática: el mapa no necesita servidor ni base de datos. La función opcional «Amigos» usa Firebase (plan gratuito).
+
+«Pistas 3D» es un nombre provisional: se cambia en `APP_NAME` (`src/resorts/index.js`), `index.html` y `package.json`.
+
+## Usarlo en local
+
+Hace falta [Node.js](https://nodejs.org) 20 o superior.
+
+```bash
+npm install
+npm run dev
+```
+
+Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inicio; cada estación se abre con `?estacion=<id>` (`3-vallees`, `baqueira`).
+
+## Cómo está organizado
+
+| Qué | Dónde |
+| --- | --- |
+| Código común (mapa, interfaz, GPS, tiempo, Amigos) | `src/` |
+| Lo propio de cada estación | `src/resorts/<id>.js` |
+| Lista de estaciones y nombre de la app | `src/resorts/index.js` |
+| Datos de cada estación (relieve, ortofoto, `map.json`) | `public/data/<id>/` |
+| Webcams de cada estación | `scripts/webcams/<id>.json` |
+| Descarga de relieve y ortofoto por proveedor | `scripts/sources/ign-es/`, `scripts/sources/ign-fr/` |
+
+### Añadir una estación
+
+1. Crea `src/resorts/<id>.js` copiando una existente: zona del mapa, pueblos, sectores (`zoneOf`, `isInDomain`, `zoneOrder`), vista de inicio, puntos de tiempo y, si open-piste la cubre, sus partes (`liveResorts`).
+2. Añádela a `RESORTS` en `src/resorts/index.js`.
+3. Crea `scripts/webcams/<id>.json` (puede ser `[]`).
+4. Lanza `npm run data -- <id>`.
+
+Si el proveedor de relieve no es el IGN de España ni el de Francia, hace falta además una carpeta nueva en `scripts/sources/`.
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm test` | Tests |
+| `npm run build` | Genera la web en `dist/`, lista para subir a cualquier alojamiento estático |
+| `npm run data -- <id>` | Vuelve a descargar relieve, ortofoto y trazados de una estación y regenera sus datos |
+| `npm run data:build -- <id>` | Regenera solo su `map.json` (por ejemplo, tras editar las webcams) |
+| `npm run data:live` | Descarga los partes de pistas de las estaciones que los tienen |
+| `npm run emulators` | Emuladores locales de Firebase para probar «Amigos» (abre la app con `?emulador`) |
+
+Los datos ya están incluidos en `public/data/`, así que no hace falta descargarlos para usar los mapas.
+
+## Publicación
+
+Cada cambio en la rama `main` se publica solo en GitHub Pages mediante `.github/workflows/pages.yml`.
+
+## Amigos (grupo privado)
+
+Cada persona entra con su cuenta de Google, crea un grupo o se une con un código (o con el enlace `?grupo=CÓDIGO`) y decide si comparte su posición. Mientras comparte y está dentro del mapa, su posición se envía al grupo. El grupo ve la última posición hasta medianoche o hasta que deje de compartir. Con la app cerrada o la pantalla bloqueada no se actualiza: es una web, no una app nativa.
+
+Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se recorta y reduce en el propio móvil a 128 px y se guarda en la base de datos (unos 3–8 KB): el plan gratuito de Firebase no incluye almacenamiento de archivos.
+
+«Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy solo en Baqueira Beret.
+
+El **punto de quedada** del grupo (`meetingPoint` en el fichero de la estación; en Baqueira, el Moët Winter Lounge) se destaca siempre en el mapa y en el panel, que indica quién está allí.
+
+Usa el proyecto de Firebase `mapas-esqui-3d` (plan Spark, gratuito). Para montarlo de cero:
+
+1. En [console.firebase.google.com](https://console.firebase.google.com) crea un proyecto (Google Analytics no hace falta).
+2. **Authentication → Método de inicio de sesión → Google**: actívalo.
+3. **Authentication → Configuración → Dominios autorizados**: añade `juanmber.github.io`.
+4. **Realtime Database → Crear base de datos** (ubicación europea, modo bloqueado). En la pestaña **Reglas**, pega el contenido de `database.rules.json` y publica. **Cada vez que cambie ese fichero hay que volver a publicarlo en la consola**, antes de publicar la web.
+5. **Configuración del proyecto → Tus apps → Web (`</>`)**: registra una app y copia el objeto `firebaseConfig` en `src/net/firebase-config.js` (`FIREBASE_CONFIG`). Son identificadores públicos; la protección la dan las reglas.
+
+**Solo los administradores crean grupos**; los demás entran con un enlace de invitación. Los administradores se añaden a mano en la consola: **Realtime Database → Datos**, nodo `admins` con una entrada `<UID>: true` (el UID está en **Authentication → Usuarios**). La app no puede escribir en `admins`.
+
+Mientras `FIREBASE_CONFIG` sea `null`, el botón «Amigos» no aparece. El plan gratuito admite 100 conexiones simultáneas.
+
+## Webcams
+
+La lista de cada estación está en `scripts/webcams/<id>.json`. Para añadir o corregir una, edita el fichero y lanza `npm run data:build -- <id>`. Las posiciones son aproximadas.
+
+## Datos en vivo
+
+Al abrirse un mapa, la web consulta dos servicios gratuitos, sin claves:
+
+- **Tiempo**: Open-Meteo, para los puntos `weatherSites` de la estación. Se pide desde el navegador.
+- **Estado de pistas y remontes, nieve y aludes**: open-piste, que publica los partes de Lumiplan unas 4 veces al día. Los partes se casan con el mapa por nombre (`liveResorts` de la estación); lo que no casa queda sin estado, nunca como cerrado. Hoy cubre Les 3 Vallées; no cubre Baqueira Beret.
+
+open-piste solo responde a navegadores en local, así que en la web publicada los partes los descarga GitHub Actions (`npm run data:live`, cada hora de día) y se sirven como `data/<id>/live.json`; en local se consulta el servicio directamente. La app se refresca cada 10 minutos. Si un servicio no responde, el mapa sigue funcionando sin ese dato. No hay fuente gratuita de colas en remontes: la ficha de cada remonte enlaza la webcam más cercana.
+
+## Fuentes de datos
+
+- Relieve y ortofoto de Baqueira Beret (MDT05, PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0 (scne.es).
+- Relieve y ortofoto de Les 3 Vallées (RGE ALTI): © IGN France, Licence Ouverte.
+- Pistas, remontes y sitios para comer: © colaboradores de OpenStreetMap, licencia ODbL.
+- Webcams: enlaces e imágenes de las estaciones y sus proveedores.
+- Tiempo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso no comercial.
+- Estado de pistas: [open-piste](https://open-piste.raed.dev), CC BY 4.0, datos originales de los partes de Lumiplan.
+
+El sector de cada pista se asigna con una regla geométrica aproximada, no con el límite oficial. No usar para tomar decisiones de seguridad en montaña.

@@ -1,0 +1,30 @@
+{
+  "name": "pistas-3d",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "data:dem": "node scripts/fetch-dem.js",
+    "data:ortho": "node scripts/fetch-ortho.js",
+    "data:osm": "node scripts/fetch-osm.js",
+    "data:build": "node scripts/build-data.js",
+    "data": "node scripts/all.js",
+    "data:live": "node scripts/fetch-live.js",
+    "emulators": "firebase emulators:start --only auth,database --project demo-amigos"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "firebase": "^13.4.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
