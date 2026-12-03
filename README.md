@@ -67,7 +67,9 @@ Aseos, socorro, centros médicos, farmacias, taquillas, alquiler, escuelas, cons
 
 ## Publicación
 
-Cada cambio en la rama `main` se publica solo en GitHub Pages mediante `.github/workflows/pages.yml`.
+Cada cambio en la rama `main` se publica solo en GitHub Pages mediante `.github/workflows/pages.yml`. El mismo flujo se ejecuta cada hora de día para refrescar los partes de pistas.
+
+Las webs antiguas de cada estación pueden redirigir aquí con los ficheros de `docs/redirects/`.
 
 ## Amigos (grupo privado)
 

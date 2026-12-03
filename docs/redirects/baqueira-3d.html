@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baqueira Beret en 3D ahora está en Traza</title>
+    <link rel="canonical" href="https://juanmber.github.io/traza/?estacion=baqueira" />
+    <script>
+      // Keeps whatever the old link carried (selected piste, sun time, group invite) and adds the resort.
+      const params = new URLSearchParams(window.location.search);
+      params.set('estacion', 'baqueira');
+      window.location.replace('https://juanmber.github.io/traza/?' + params.toString());
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=https://juanmber.github.io/traza/?estacion=baqueira" /></noscript>
+  </head>
+  <body>
+    <p>El mapa de Baqueira Beret se ha mudado. <a href="https://juanmber.github.io/traza/?estacion=baqueira">Abrir Baqueira Beret en Traza</a>.</p>
+  </body>
+</html>
