@@ -148,3 +148,20 @@ describe('profile', () => {
     expect(squareCrop(500, 500)).toEqual({ sx: 0, sy: 0, size: 500 });
   });
 });
+
+describe('groups of an account', () => {
+  test('lists every group with the one in use first', async () => {
+    const { groupsOf } = await import('./friends.js');
+    expect(groupsOf({ ZZZZ2222: true, AAAA2222: true }, 'ZZZZ2222')).toEqual({
+      active: 'ZZZZ2222',
+      codes: ['ZZZZ2222', 'AAAA2222'],
+    });
+  });
+
+  test('copes with accounts from before the list, with no group, and with junk', async () => {
+    const { groupsOf } = await import('./friends.js');
+    expect(groupsOf(null, 'AAAA2222')).toEqual({ active: 'AAAA2222', codes: ['AAAA2222'] });
+    expect(groupsOf(null, null)).toEqual({ active: null, codes: [] });
+    expect(groupsOf({ BBBB2222: true, nope: true }, null)).toEqual({ active: 'BBBB2222', codes: ['BBBB2222'] });
+  });
+});

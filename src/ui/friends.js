@@ -124,7 +124,8 @@ export function createFriends({ root, button, config, data, store, view, invite,
     open: false,
     phase: 'loading',
     user: null,
-    group: null,
+    group: null, // the group in use
+    groups: [], // every group of the account: [{code, name}]
     members: [],
     positions: [],
     roster: [],
@@ -196,24 +197,33 @@ export function createFriends({ root, button, config, data, store, view, invite,
     const session = ++userSession;
     stopGroup();
     if (!user) {
-      update({ user: null, profile: null, isAdmin: false, editing: false, draft: null, phase: 'signedOut' });
+      update({ user: null, profile: null, isAdmin: false, groups: [], editing: false, draft: null, phase: 'signedOut' });
       return;
     }
     storage.set(USED_KEY, '1');
     update({ user, phase: 'loading', editing: false });
-    const [saved, group, isAdmin] = await Promise.all([
+    const [saved, mine, isAdmin] = await Promise.all([
       backend.getProfile(),
-      backend.currentGroup(),
+      backend.myGroups(),
       backend.isAdmin(),
     ]);
     if (session !== userSession) return; // signed out or switched account meanwhile
     const profile = profileOf(saved, user);
-    update({ profile, isAdmin });
-    if (group) {
-      watch(group);
-      // Keeps the group's copy current (and upgrades entries from before profiles existed).
-      // Not awaited: opening the group must never wait for a write.
-      backend.saveProfile(profile, group).catch((error) => update({ error: errorText(error) }));
+    update({ profile, isAdmin, groups: mine.codes.map((code) => ({ code, name: null })) });
+    if (mine.active) {
+      watch(mine.active);
+      // Keeps the list of groups and the groups' copies of the profile current (and upgrades
+      // accounts from before there was a list). Not awaited: opening must never wait for a write.
+      backend
+        .useGroup(mine.active)
+        .then(() => backend.pruneGroups(mine.codes))
+        .then((codes) => {
+          if (session !== userSession) return null; // another account took over meanwhile
+          update({ groups: state.groups.filter((group) => codes.includes(group.code)) });
+          refreshGroups();
+          return backend.saveProfile(profile, codes);
+        })
+        .catch((error) => session === userSession && update({ error: errorText(error) }));
     } else {
       update({ phase: 'noGroup', open: state.open || Boolean(state.invite) });
     }
@@ -229,6 +239,50 @@ export function createFriends({ root, button, config, data, store, view, invite,
       backend.purge(state.group, position.uid).catch(() => purged.delete(position.uid));
     }
     update({ positions });
+  }
+
+  const codesOf = () => state.groups.map((group) => group.code);
+
+  /**
+   * Loads the names of the account's groups for the switcher. Names only: an answer that
+   * arrives late never brings back a group the account has left meanwhile, nor another account's.
+   */
+  function refreshGroups() {
+    const session = userSession;
+    backend
+      .groupNames(codesOf())
+      .then((named) => {
+        if (session !== userSession) return;
+        const nameOf = new Map(named.map((group) => [group.code, group.name]));
+        update({ groups: state.groups.map((group) => ({ ...group, name: nameOf.get(group.code) ?? group.name })) });
+      })
+      .catch(() => null); // the switcher falls back to the codes
+  }
+
+  /** Puts a group the account already belongs to (or has just joined) in use. */
+  function open(code) {
+    const known = state.groups.find((group) => group.code === code) ?? { code, name: null };
+    update({ groups: [known, ...state.groups.filter((group) => group.code !== code)] });
+    watch(code);
+    refreshGroups();
+  }
+
+  /**
+   * Leaves the group in use, runs a write that puts another one in use, and opens it.
+   * If the write fails the previous group comes back on screen instead of an empty panel.
+   */
+  async function changeGroup(code, write) {
+    const previous = state.group;
+    await stopGroup();
+    // Sharing is a choice made for one group: it never carries over to the next one.
+    storage.set(SHARING_KEY, null);
+    try {
+      await write();
+    } catch (error) {
+      if (previous) watch(previous);
+      throw error;
+    }
+    open(code);
   }
 
   function watch(group) {
@@ -263,10 +317,15 @@ export function createFriends({ root, button, config, data, store, view, invite,
     return unpublished;
   }
 
+  /** Joins a group, keeping the ones the account already has, and puts it in use. */
   async function join(code) {
+    if (codesOf().includes(code)) return switchTo(code);
     if (!(await backend.groupExists(code))) throw new Error('missing-group');
-    await backend.joinGroup(code, state.profile);
-    watch(code);
+    return changeGroup(code, () => backend.joinGroup(code, state.profile));
+  }
+
+  async function switchTo(code) {
+    if (code !== state.group) await changeGroup(code, () => backend.useGroup(code));
   }
 
   function startSharing() {
@@ -312,27 +371,29 @@ export function createFriends({ root, button, config, data, store, view, invite,
     create: () =>
       run(async () => {
         const code = makeGroupCode();
-        await backend.createGroup(code, state.profile);
-        watch(code);
+        await changeGroup(code, () => backend.createGroup(code, state.profile));
       }),
     join(input) {
       const code = normalizeGroupCode(input);
       if (!code) update({ error: 'El código tiene 8 letras o números, como K7MZ 2QPA.' });
       else run(() => join(code));
     },
-    switchToInvite: () =>
-      run(async () => {
-        const [from, target] = [state.group, state.invite];
-        if (!(await backend.groupExists(target))) throw new Error('missing-group');
-        await stopGroup();
-        await backend.leaveGroup(from);
-        await join(target);
-      }),
+    joinInvite: () => run(() => join(state.invite)),
+    switchGroup: (code) => run(() => switchTo(code)),
     leave: () =>
       run(async () => {
         const group = state.group;
+        const [next = null] = codesOf().filter((code) => code !== group);
         await stopGroup();
-        await backend.leaveGroup(group);
+        storage.set(SHARING_KEY, null);
+        try {
+          await backend.leaveGroup(group, next);
+        } catch (error) {
+          watch(group); // still a member: show the group again
+          throw error;
+        }
+        update({ groups: state.groups.filter((item) => item.code !== group) });
+        if (next) open(next);
       }),
     renameGroup: () => update({ renaming: true, error: null }),
     cancelRename: () => update({ renaming: false, error: null }),
@@ -340,7 +401,8 @@ export function createFriends({ root, button, config, data, store, view, invite,
       run(async () => {
         const name = cleanName(input);
         await backend.setGroupName(state.group, name);
-        update({ groupName: name, renaming: false });
+        const groups = state.groups.map((item) => (item.code === state.group ? { ...item, name } : item));
+        update({ groupName: name, renaming: false, groups });
       }),
     editProfile: () => update({ editing: true, draft: state.profile, error: null }),
     cancelProfile: () => update({ editing: false, draft: null, error: null }),
@@ -359,7 +421,7 @@ export function createFriends({ root, button, config, data, store, view, invite,
         const name = cleanName(state.draft.name);
         if (!name) throw new Error('no-name');
         const profile = state.draft.photo ? { name, photo: state.draft.photo } : { name };
-        await backend.saveProfile(profile, state.group);
+        await backend.saveProfile(profile, codesOf());
         update({ profile: { name, photo: profile.photo ?? null }, editing: false, draft: null });
       }),
     share: (on) => (on ? startSharing() : stopSharing({ keepIntent: false })),

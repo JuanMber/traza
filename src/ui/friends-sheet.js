@@ -30,8 +30,8 @@ function joinForm(state, on) {
   const input = el('input', {
     className: 'friends__code',
     name: 'code',
-    placeholder: 'Código del grupo',
-    'aria-label': 'Código del grupo',
+    placeholder: 'Código de un grupo',
+    'aria-label': 'Código de un grupo',
     autocomplete: 'off',
     autocapitalize: 'characters',
     spellcheck: 'false',
@@ -44,6 +44,43 @@ function joinForm(state, on) {
     on.join(input.value);
   });
   return form;
+}
+
+const groupLabel = ({ code, name }) => name ?? `Grupo ${spacedCode(code)}`;
+
+/** The account's other groups, and the ways into one more. Only one group is in use at a time. */
+function groupsSection(state, on) {
+  const rows = state.groups.map((group) => {
+    const isCurrent = group.code === state.group;
+    return el('li', {}, [
+      el(
+        'button',
+        {
+          className: 'friends__group-row',
+          type: 'button',
+          'aria-current': isCurrent ? 'true' : null,
+          disabled: isCurrent || state.busy,
+          onClick: isCurrent ? null : () => on.switchGroup(group.code),
+        },
+        [
+          el('span', { className: 'row__name', text: groupLabel(group) }),
+          el('span', { className: 'row__detail', text: isCurrent ? 'En uso' : 'Cambiar a este' }),
+        ],
+      ),
+    ]);
+  });
+  return el('section', { className: 'friends__groups' }, [
+    el('h3', { className: 'friends__label', text: 'Tus grupos' }),
+    state.groups.length > 1 && el('ul', { className: 'friends__list' }, rows),
+    note(
+      state.groups.length > 1
+        ? 'Ves y compartes posición solo con el grupo en uso.'
+        : 'Puedes estar en varios grupos y cambiar de uno a otro.',
+      'friends__hint',
+    ),
+    state.isAdmin && action('Crear otro grupo', on.create, 'ghost', state.busy),
+    joinForm(state, on),
+  ]);
 }
 
 function noGroupView(state, on) {
@@ -207,7 +244,7 @@ function inGroupView(state, on) {
     state.invite && state.invite !== state.group &&
       el('div', { className: 'friends__invite' }, [
         el('span', { text: `Te han invitado al grupo ${spacedCode(state.invite)}.` }),
-        action('Cambiar a ese grupo', on.switchToInvite, 'ghost', state.busy),
+        action('Unirme también', on.joinInvite, 'ghost', state.busy),
       ]),
     shareToggle(state, on),
     state.meeting &&
@@ -221,8 +258,9 @@ function inGroupView(state, on) {
     others.length === 0
       ? note('Aún no hay nadie más. Pulsa «Invitar» y envía el enlace.')
       : el('ul', { className: 'friends__list' }, others.map((member) => memberRow(member, on))),
+    groupsSection(state, on),
     el('div', { className: 'friends__foot' }, [
-      action('Salir del grupo', on.leave, 'link', state.busy),
+      action('Salir de este grupo', on.leave, 'link', state.busy),
       action('Cerrar sesión', on.signOut, 'link', state.busy),
     ]),
   ];

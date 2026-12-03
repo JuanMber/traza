@@ -3,7 +3,8 @@
 //
 // Data layout (see database.rules.json):
 //   admins/{uid}                      true for the accounts allowed to create groups (set in the console)
-//   users/{uid}/group                 the one group this account belongs to
+//   users/{uid}/group                 the group in use: the one on the map, the one that gets the position
+//   users/{uid}/groups/{code}         true for every group this account belongs to
 //   users/{uid}/profile               chosen name and avatar ({name, photo?})
 //   groups/{code}/created             set once by whoever creates the group; lets people check a code
 //   groups/{code}/name                optional name any member can change
@@ -30,6 +31,8 @@ import {
   set,
   update,
 } from 'firebase/database';
+
+import { groupsOf } from '../lib/friends.js';
 
 // Same site as the Vite dev server, so the sign-in redirect is not treated as third party.
 const EMULATOR_HOST = 'localhost';
@@ -60,9 +63,21 @@ export function createFriendsBackend(config) {
     signIn: () => (config.emulator ? signInWithRedirect : signInWithPopup)(auth, new GoogleAuthProvider()),
     signOut: () => signOut(auth),
 
-    async currentGroup() {
-      const snapshot = await get(at(`users/${uid()}/group`));
-      return snapshot.exists() ? snapshot.val() : null;
+    /** @returns {Promise<{active: string|null, codes: string[]}>} see groupsOf */
+    async myGroups() {
+      const [listed, active] = await Promise.all([get(at(`users/${uid()}/groups`)), get(at(`users/${uid()}/group`))]);
+      return groupsOf(listed.val(), active.val());
+    },
+    /** Name of each group (null when it has none or it cannot be read), in the order given. */
+    async groupNames(codes) {
+      const names = await Promise.all(
+        codes.map((code) => get(at(`groups/${code}/name`)).then((snapshot) => snapshot.val(), () => null)),
+      );
+      return codes.map((code, index) => ({ code, name: typeof names[index] === 'string' ? names[index] : null }));
+    },
+    /** Makes one of the account's groups the one in use, and makes sure it is on its list. */
+    useGroup(code) {
+      return update(ref(db), { [`users/${uid()}/group`]: code, [`users/${uid()}/groups/${code}`]: true });
     },
     /** Whether someone created a group with this code (a typo must not create an empty group). */
     async groupExists(code) {
@@ -77,11 +92,35 @@ export function createFriendsBackend(config) {
       const snapshot = await get(at(`users/${uid()}/profile`));
       return snapshot.exists() ? snapshot.val() : null;
     },
-    /** Saves the profile and, when in a group, the copy the other members read. */
-    saveProfile(profile, code) {
-      const paths = { [`users/${uid()}/profile`]: profile };
-      if (code) paths[`groups/${code}/members/${uid()}`] = profile;
-      return update(ref(db), paths);
+    /**
+     * Saves the profile and the copy the members of each of the account's groups read.
+     * Each group is written on its own, and only where the account really is a member: a group
+     * that was deleted, or left from an older version of the app, must not block the others
+     * nor be joined again by accident.
+     */
+    async saveProfile(profile, codes) {
+      const me = uid();
+      await set(at(`users/${me}/profile`), profile);
+      await Promise.all(
+        codes.map(async (code) => {
+          const entry = at(`groups/${code}/members/${me}`);
+          const isMember = await get(entry).then((snapshot) => snapshot.exists(), () => false);
+          if (isMember) await set(entry, profile);
+        }),
+      );
+    },
+    /**
+     * Which of these codes the account is really a member of. The others are taken off its list
+     * (they are leftovers: a deleted group, or one left from an older version of the app).
+     */
+    async pruneGroups(codes) {
+      const me = uid();
+      const checks = await Promise.all(
+        codes.map((code) => get(at(`groups/${code}/members/${me}`)).then((snapshot) => snapshot.exists(), () => false)),
+      );
+      const stale = codes.filter((_, index) => !checks[index]);
+      await Promise.all(stale.map((code) => remove(at(`users/${me}/groups/${code}`)).catch(() => null)));
+      return codes.filter((_, index) => checks[index]);
     },
     // Joining and leaving touch several paths in one atomic update, so a lost connection
     // never leaves the account half in a group.
@@ -89,20 +128,25 @@ export function createFriendsBackend(config) {
       return update(ref(db), {
         [`groups/${code}/created`]: serverTimestamp(),
         [`groups/${code}/members/${uid()}`]: profile,
+        [`users/${uid()}/groups/${code}`]: true,
         [`users/${uid()}/group`]: code,
       });
     },
+    /** Joins a group and puts it in use. The groups the account already had are kept. */
     joinGroup(code, profile) {
       return update(ref(db), {
         [`groups/${code}/members/${uid()}`]: profile,
+        [`users/${uid()}/groups/${code}`]: true,
         [`users/${uid()}/group`]: code,
       });
     },
-    leaveGroup(code) {
+    /** @param {string|null} next the group to use afterwards, when the account has another */
+    leaveGroup(code, next = null) {
       return update(ref(db), {
         [`groups/${code}/positions/${uid()}`]: null,
         [`groups/${code}/members/${uid()}`]: null,
-        [`users/${uid()}/group`]: null,
+        [`users/${uid()}/groups/${code}`]: null,
+        [`users/${uid()}/group`]: next,
       });
     },
 

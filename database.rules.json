@@ -11,7 +11,7 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
         "group": {
-          ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{8}$/) && (!data.exists() || data.val() === newData.val() || !root.child('groups').child(data.val()).child('members').child(auth.uid).exists())"
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{8}$/)"
         },
         "profile": {
           ".validate": "newData.hasChildren(['name'])",
@@ -23,6 +23,11 @@
           },
           "$other": {
             ".validate": false
+          }
+        },
+        "groups": {
+          "$code": {
+            ".validate": "newData.val() === true && $code.matches(/^[A-HJ-NP-Z2-9]{8}$/)"
           }
         },
         "$other": {
@@ -46,7 +51,7 @@
         "members": {
           ".read": "auth != null && data.child(auth.uid).exists()",
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.parent().parent().child('created').exists() && newData.parent().parent().parent().parent().child('users').child(auth.uid).child('group').val() === $code))",
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.parent().parent().child('created').exists() && (newData.parent().parent().parent().parent().child('users').child(auth.uid).child('groups').child($code).val() === true || newData.parent().parent().parent().parent().child('users').child(auth.uid).child('group').val() === $code)))",
             ".validate": "newData.hasChildren(['name'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"

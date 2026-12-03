@@ -137,3 +137,18 @@ export function readPositions(raw) {
     return [{ uid, lon, lat, t }];
   });
 }
+
+/**
+ * Every group an account belongs to, with the one in use first. Accounts from before several
+ * groups were allowed only have the active one stored, so it is added when the list lacks it.
+ * @param {Record<string, unknown>|null} listed value of users/{uid}/groups
+ * @param {string|null} active value of users/{uid}/group
+ * @returns {{active: string|null, codes: string[]}}
+ */
+export function groupsOf(listed, active) {
+  const known = Object.keys(listed ?? {}).filter((code) => normalizeGroupCode(code) === code);
+  const current = normalizeGroupCode(active) === active ? active : null;
+  const others = known.filter((code) => code !== current).sort();
+  const codes = current ? [current, ...others] : others;
+  return { active: current ?? codes[0] ?? null, codes };
+}

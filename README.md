@@ -75,6 +75,8 @@ Las webs antiguas de cada estación pueden redirigir aquí con los ficheros de `
 
 Cada persona entra con su cuenta de Google, crea un grupo o se une con un código (o con el enlace `?grupo=CÓDIGO`) y decide si comparte su posición. Mientras comparte y está dentro del mapa, su posición se envía al grupo. El grupo ve la última posición hasta medianoche o hasta que deje de compartir. Con la app cerrada o la pantalla bloqueada no se actualiza: es una web, no una app nativa.
 
+Una cuenta puede estar en **varios grupos** (por ejemplo, uno por viaje). Solo uno está «en uso» a la vez: es el que se ve en el mapa y el único que recibe la posición. Se cambia desde «Tus grupos» en el panel.
+
 Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se recorta y reduce en el propio móvil a 128 px y se guarda en la base de datos (unos 3–8 KB): el plan gratuito de Firebase no incluye almacenamiento de archivos.
 
 «Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en las dos. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
