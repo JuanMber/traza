@@ -2,6 +2,7 @@
   "appId": "io.github.juanmber.traza",
   "appName": "Traza",
   "webDir": "dist",
+  "loggingBehavior": "none",
   "android": {
     "useLegacyBridge": true
   }

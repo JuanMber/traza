@@ -57,6 +57,8 @@ function errorText(error) {
   if (code === 'auth/unauthorized-domain') return 'Este dominio no está autorizado en Firebase.';
   if (code === 'auth/popup-blocked') return 'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes.';
   if (code === 'auth/network-request-failed' || code === 'NETWORK_ERROR') return 'Sin conexión. Inténtalo de nuevo.';
+  // Any other refusal while signing in is about the account or the project, never about a group.
+  if (code.startsWith('auth/')) return 'No se pudo entrar con Google. Inténtalo de nuevo.';
   if (code === 'PERMISSION_DENIED' || /permission/i.test(error?.message ?? '')) return 'Sin permiso para ese grupo.';
   return 'Algo ha fallado. Inténtalo de nuevo.';
 }

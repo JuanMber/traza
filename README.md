@@ -127,7 +127,8 @@ Para generarla hacen falta el JDK 21 y el SDK de Android (`ANDROID_HOME`):
 Para que se pueda entrar con Google desde la app hay que hacer dos cosas, una sola vez:
 
 1. En la consola de Firebase, **Configuración del proyecto → Tus apps → Añadir app → Android**, con el paquete `io.github.juanmber.traza` y la huella SHA-1 del certificado con el que se firma el APK (`keytool -list -v -keystore <almacén>`). No hace falta descargar `google-services.json`.
-2. Copiar el **ID de cliente web** (Authentication → Método de inicio de sesión → Google → Configuración del SDK web) en `GOOGLE_WEB_CLIENT_ID` (`src/net/firebase-config.js`).
+2. En Google Cloud (APIs y servicios → Credenciales), añadir `https://localhost/*` a las restricciones de sitios web de la clave «Browser key»: es la dirección desde la que la app hace sus peticiones.
+3. Copiar el **ID de cliente web** (Authentication → Método de inicio de sesión → Google → Configuración del SDK web) en `GOOGLE_WEB_CLIENT_ID` (`src/net/firebase-config.js`).
 
 Todos los APK que se repartan deben ir firmados con el mismo certificado: si cambia, Android no deja actualizar la app y Google deja de reconocerla.
 
