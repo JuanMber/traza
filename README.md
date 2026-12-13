@@ -65,6 +65,17 @@ La clave de Web3Forms es pública por diseño: solo sirve para enviar correo a e
 
 Aseos, socorro, centros médicos, farmacias, taquillas, alquiler, escuelas, consignas, información, cajeros y aparcamientos con nombre, tomados de OpenStreetMap. Se refrescan con `node scripts/fetch-osm.js <id> services` seguido de `npm run data:build -- <id>`, sin tocar pistas ni remontes. La cobertura depende de lo que haya cartografiado en cada zona.
 
+## Cómo llegar
+
+La ficha de cualquier pista, remonte o sitio tiene el botón «Cómo llegar»: la app propone el camino más rápido desde tu posición (o desde un pueblo, o desde el sitio que toques en el mapa). Ir a una pista es ir a su salida, para bajarla; ir a un remonte, a su estación inferior, con los remontes que hay que coger y las pistas que hay que bajar, y lo dibuja en morado sobre el mapa.
+
+- Evita lo que el parte da por cerrado; donde no hay parte (Baqueira Beret), lo avisa y cuenta con todo abierto.
+- «Pistas hasta» limita la dificultad. Por defecto llega hasta negras y deja fuera los itinerarios fuera de pista.
+- Los tiempos son orientativos: velocidades medias por color de pista, la duración del remonte y cuatro minutos de espera por remonte. No hay datos de colas.
+- Las pistas se enlazan por cercanía (extremos a menos de 80 m, o trazados a menos de 25 m), así que depende de cómo esté dibujado cada trazado en OpenStreetMap.
+
+El cálculo está en `src/lib/route.js` (los ajustes, al principio del fichero) y el resumen en pasos en `src/lib/route-steps.js`.
+
 ## Publicación
 
 Cada cambio en la rama `main` se publica solo en GitHub Pages mediante `.github/workflows/pages.yml`. El mismo flujo se ejecuta cada hora de día para refrescar los partes de pistas.
@@ -73,7 +84,7 @@ Las webs antiguas de cada estación pueden redirigir aquí con los ficheros de `
 
 ## Amigos (grupo privado)
 
-Cada persona entra con su cuenta de Google, crea un grupo o se une con un código (o con el enlace `?grupo=CÓDIGO`) y decide si comparte su posición. Mientras comparte y está dentro del mapa, su posición se envía al grupo. El grupo ve la última posición hasta medianoche o hasta que deje de compartir. Con la app cerrada o la pantalla bloqueada no se actualiza: es una web, no una app nativa.
+Cada persona entra con su cuenta de Google, crea un grupo o se une con un código (o con el enlace `?grupo=CÓDIGO`) y decide si comparte su posición. Mientras comparte y está dentro del mapa, su posición se envía al grupo. El grupo ve la última posición hasta medianoche o hasta que deje de compartir. Con la app cerrada o la pantalla bloqueada no se actualiza: es una web, no una app nativa. Si el GPS pierde la señal un rato (un telecabina, un restaurante), sigue intentándolo sin dejar de compartir; solo se pausa si apagas el GPS, le quitas el permiso o sales del mapa.
 
 Una cuenta puede estar en **varios grupos** (por ejemplo, uno por viaje). Solo uno está «en uso» a la vez: es el que se ve en el mapa y el único que recibe la posición. Se cambia desde «Tus grupos» en el panel.
 

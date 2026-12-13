@@ -37,6 +37,9 @@ export function locationText(location) {
 const PERMISSION_DENIED = 1;
 const TIMEOUT = 3;
 
+/** Whether a geolocation failure means giving up. A timeout or a lost signal does not: they pass. */
+export const isFatalLocationError = (code) => code === 0 || code === PERMISSION_DENIED;
+
 /** User-facing message for a geolocation failure. */
 export function locationErrorText(code) {
   if (code === PERMISSION_DENIED) return 'Sin permiso de ubicación. Actívalo en los ajustes del navegador.';

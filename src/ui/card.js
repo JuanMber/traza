@@ -144,9 +144,10 @@ function queueLink(lift, cams, onSelect) {
 /**
  * @param {HTMLElement} root
  * @param {object} data
- * @param {{onClose: () => void, onFocus: () => void, onSelect: (selection: object) => void}} handlers
+ * @param {{onClose: () => void, onFocus: () => void, onRoute: () => void,
+ *   onSelect: (selection: object) => void}} handlers
  */
-export function createCard(root, data, { onClose, onFocus, onSelect }) {
+export function createCard(root, data, { onClose, onFocus, onRoute, onSelect }) {
   /** @param {{kind: string, id: number}|null} selected @param {object|null} live */
   function render(selected, live = null) {
     const feature = findFeature(data, selected);
@@ -170,7 +171,10 @@ export function createCard(root, data, { onClose, onFocus, onSelect }) {
       selected.kind === 'lift' && queueLink(feature, data.cams ?? [], onSelect),
       selected.kind === 'cam' && camImage(feature),
       websiteLink(feature, presenter.linkText),
-      el('button', { className: 'card__focus', type: 'button', text: 'Centrar en el mapa', onClick: onFocus }),
+      el('div', { className: 'card__actions' }, [
+        el('button', { className: 'card__focus card__focus--route', type: 'button', text: 'Cómo llegar', onClick: onRoute }),
+        el('button', { className: 'card__focus', type: 'button', text: 'Centrar', onClick: onFocus }),
+      ]),
     ];
     root.replaceChildren(...parts.filter(Boolean));
   }

@@ -6,6 +6,7 @@ import './styles/friends.css';
 import './styles/meeting.css';
 import './styles/home.css';
 import './styles/about.css';
+import './styles/route.css';
 
 import { loadMapData, resortDataUrl } from './data.js';
 import { createLiveFeed } from './live.js';
@@ -23,6 +24,7 @@ import { normalizeGroupCode } from './lib/friends.js';
 import { createView } from './scene/view.js';
 import { createPanel } from './ui/panel.js';
 import { createCard, createTooltip, findFeature } from './ui/card.js';
+import { createRoute } from './ui/route.js';
 import { el } from './ui/dom.js';
 import { createAbout, startAnalytics } from './ui/about.js';
 import { renderHome } from './ui/home.js';
@@ -208,6 +210,11 @@ function bindLocation(store, data, view, panel) {
       else stopLocating(`Estás fuera del mapa de ${data.resort.name}.`);
     },
     onError: (code) => stopLocating(locationErrorText(code)),
+    onWaiting: () => showToast('Buscando señal GPS… Sigo intentándolo.'),
+  });
+  // Back from the lock screen or another app: the browser may have frozen the watch.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') locator.refresh();
   });
   return (state, previous) => {
     if (state.locating !== previous.locating) {
@@ -260,8 +267,11 @@ async function start(resort) {
   const tooltip = createTooltip($('tooltip'), data);
   const keyOf = (selection) => `${selection.kind}:${selection.id}`;
   const select = (selection) => {
-    store.set({ selected: selection, tab: tabOfKind(selection.kind) });
-    view.flyToFeatures([keyOf(selection)]);
+    // While "Cómo llegar" asks where the skier is, a place chosen from a list answers it.
+    if (!route.offerOrigin(selection)) {
+      store.set({ selected: selection, tab: tabOfKind(selection.kind) });
+      view.flyToFeatures([keyOf(selection)]);
+    }
     if (isMobile()) store.set({ sheet: 'none' });
   };
   const view = createView({
@@ -271,6 +281,7 @@ async function start(resort) {
     pinLayer: $('pins'),
     data,
     onPick(selection) {
+      if (selection && route.offerOrigin(selection)) return;
       store.set(selection ? { selected: selection, tab: tabOfKind(selection.kind) } : { selected: null });
       if (!selection) return;
       panel.revealSelected();
@@ -293,8 +304,10 @@ async function start(resort) {
   const card = createCard($('card'), data, {
     onClose: () => store.set({ selected: null }),
     onFocus: () => view.flyToFeatures([keyOf(store.get().selected)]),
+    onRoute: () => route.open(store.get().selected),
     onSelect: select,
   });
+  const route = createRoute({ root: $('route'), data, store, view });
   createWeatherPanel($('weather'), store, {
     onClose: () => store.set({ sheet: 'none' }),
     hasBulletins: resort.liveResorts.length > 0,

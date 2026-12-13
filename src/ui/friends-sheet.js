@@ -113,7 +113,7 @@ function shareToggle(state, on) {
       el('span', {
         className: 'friends__share-note',
         text: state.paused
-          ? 'En pausa: el GPS se ha apagado o estás fuera del mapa. Se reanuda al volver a abrir la app, o actívalo ahora.'
+          ? 'En pausa: el GPS está apagado o sin permiso, o estás fuera del mapa. Se reanuda al volver a abrir la app, o actívalo ahora.'
           : 'Solo dentro del mapa. Tu grupo ve tu última posición hasta medianoche o hasta que dejes de compartir. Con la app cerrada no se actualiza.',
       }),
     ]),

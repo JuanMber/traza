@@ -25,6 +25,10 @@ const URGENT_SERVICES = ['rescue', 'medical'];
 export const serviceColor = (kind) => (URGENT_SERVICES.includes(kind) ? URGENT_SERVICE_COLOR : SERVICE_COLOR);
 const CASING_COLOR = '#ffffff';
 const HIGHLIGHT_COLOR = '#ff2f7d';
+export const ROUTE_COLOR = '#7b2ff7';
+const ROUTE_WIDTH = 6;
+const ROUTE_LIFT_M = 7; // above the pistes it follows
+const WALK_DASH_M = 14;
 const PISTE_WIDTH = 3;
 const LIFT_WIDTH = 1.8;
 const CASING_EXTRA = 2.4;
@@ -132,7 +136,8 @@ export function createFeatures(data) {
   const { heightmap } = data;
   const group = new THREE.Group();
   const highlight = new THREE.Group();
-  group.add(highlight);
+  const route = new THREE.Group();
+  group.add(highlight, route);
 
   // Draped geometry per feature, keyed "piste:12" / "lift:3".
   const shapes = new Map();
@@ -280,11 +285,37 @@ export function createFeatures(data) {
     );
   }
 
+  /**
+   * Draws a recommended route over everything else, walked stretches dashed.
+   * @param {object[]|null} legs see lib/route.js; null clears it
+   * @returns {{center: THREE.Vector3, radius: number}|null} what to frame to see it whole
+   */
+  function setRoute(legs) {
+    disposeChildren(route);
+    if (!legs || legs.length === 0) return null;
+    const lineOf = (leg) =>
+      leg.kind === 'lift' ? cableLine(leg.flat, heightmap) : drapeLine(leg.flat, heightmap, { lift: ROUTE_LIFT_M });
+    const draw = (lines, dashed) => {
+      const segments = lines.flatMap(toSegments);
+      if (segments.length === 0) return;
+      route.add(
+        makeLines(segments, { color: CASING_COLOR, width: ROUTE_WIDTH + CASING_EXTRA, order: 8, opacity: 0.95 }),
+        makeLines(segments, { color: ROUTE_COLOR, width: ROUTE_WIDTH, order: 8.1, dashed, dash: WALK_DASH_M, gap: WALK_DASH_M }),
+      );
+    };
+    const ridden = legs.filter((leg) => leg.kind !== 'walk').map(lineOf);
+    const walked = legs.filter((leg) => leg.kind === 'walk').map(lineOf);
+    draw(ridden, false);
+    draw(walked, true);
+    return boundsOf([...ridden, ...walked]);
+  }
+
   return {
     object: group,
     pick,
     setHighlight,
     setClosed,
+    setRoute,
     /** @param {(layer: string) => boolean} isVisible */
     setLayerVisibility(isVisible) {
       for (const [layer, layerGroup] of layers) layerGroup.visible = isVisible(layer);

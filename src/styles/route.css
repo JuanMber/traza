@@ -1,0 +1,163 @@
+/* "Cómo llegar": shares the card's place on screen (class "card route"). */
+.route {
+  --card-color: var(--route);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.route[hidden] {
+  display: none;
+}
+
+.route__ask,
+.route__hint,
+.route__note,
+.route__from,
+.route__total {
+  margin: 0;
+}
+
+.route__ask {
+  font-weight: 700;
+}
+
+.route__origin {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.route__hint,
+.route__note {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+.route__from {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+}
+
+.route__from .card__link {
+  margin: 0;
+}
+
+.route__diff {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.route__diff-options {
+  display: flex;
+  padding: 3px;
+  background: var(--surface-sunk);
+  border-radius: var(--pill);
+}
+
+.route__diff-options button {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: var(--pill);
+}
+
+.route__diff-options button[aria-pressed='true'] {
+  color: var(--surface-solid);
+  background: var(--ink);
+}
+
+.route__total {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.route__total strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.route__total span {
+  color: var(--ink-soft);
+}
+
+.route__steps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route__step {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+/* The coloured bar of each step: piste colour, lift colour, dotted for a walk. */
+.route__step::before {
+  width: 6px;
+  margin: 4px 3px;
+  content: '';
+  background: var(--step-color);
+  border-radius: 3px;
+}
+
+.route__step--walk::before {
+  background: repeating-linear-gradient(to bottom, var(--ink-soft) 0 4px, transparent 4px 8px);
+}
+
+.route__step-body {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 7px 0;
+  font-size: var(--text-sm);
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.route__step-body span {
+  font-size: var(--text-xs);
+  color: var(--ink-soft);
+}
+
+button.route__step-body:hover strong {
+  color: var(--accent);
+}
+
+.card__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.card__focus--route {
+  background: var(--accent);
+}
+
+.card__focus--route:hover {
+  background: var(--ink);
+}
+
+@media (max-width: 760px) {
+  /* Leave the map in sight: the line on it is half of the answer. */
+  .route {
+    max-height: 46dvh;
+  }
+}

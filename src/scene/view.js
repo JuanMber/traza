@@ -19,6 +19,7 @@ const USER_COLOR = '#2f7bff';
 const USER_MARKER_PX = 26;
 const USER_LIFT_M = 20;
 const USER_VIEW_DISTANCE = 2600;
+const ROUTE_VIEW_RADII = 2.8; // camera distance, in radii of the route, that shows it whole
 const TARGET_SETTLE_M = 0.5;
 const HOME_DISTANCE = 9500;
 
@@ -273,6 +274,25 @@ export function createView({
     },
     setSelected(selected) {
       features.setHighlight(selected);
+      invalidate();
+    },
+    /**
+     * Shows a recommended route (legs of lib/route.js) or clears it.
+     * @param {object[]|null} legs
+     * @param {{fly?: boolean, coveredBelow?: number}} [options] `fly` frames the route whole;
+     *   `coveredBelow` is the share of the screen a panel hides at the bottom (0 to 1)
+     */
+    setRoute(legs, { fly = false, coveredBelow = 0 } = {}) {
+      const bounds = features.setRoute(legs);
+      if (bounds && fly) {
+        const distance = Math.max(bounds.radius * ROUTE_VIEW_RADII, 1800);
+        // Looking at a point nearer the camera lifts the route clear of the panel.
+        const offset = camera.position.clone().sub(controls.target);
+        const heading = Math.atan2(offset.x, offset.z);
+        const shift = (distance * coveredBelow) / 2;
+        const { x, z } = bounds.center;
+        flyTo(new THREE.Vector3(x + Math.sin(heading) * shift, 0, z + Math.cos(heading) * shift), distance);
+      }
       invalidate();
     },
     /** @param {Set<string>} closed keys of the pistes and lifts to draw as closed */
