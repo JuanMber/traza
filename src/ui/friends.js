@@ -51,6 +51,9 @@ function errorText(error) {
   if (error?.message === 'not-image') return 'Ese archivo no es una foto.';
   if (error?.message === 'too-big' || error?.name === 'EncodingError') return 'No se pudo usar esa foto. Prueba con otra.';
   if (error?.message === 'no-name') return 'Escribe un nombre.';
+  if (error?.message === 'missing-client-id') return 'A esta versión de la app le falta la configuración para entrar con Google.';
+  if (code === 'NO_CREDENTIAL_AVAILABLE') return 'No hay ninguna cuenta de Google en este móvil.';
+  if (code === 'PROVIDER_CONFIGURATION_ERROR') return 'Hace falta actualizar los Servicios de Google Play para entrar.';
   if (code === 'auth/unauthorized-domain') return 'Este dominio no está autorizado en Firebase.';
   if (code === 'auth/popup-blocked') return 'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes.';
   if (code === 'auth/network-request-failed' || code === 'NETWORK_ERROR') return 'Sin conexión. Inténtalo de nuevo.';
@@ -59,7 +62,7 @@ function errorText(error) {
 }
 
 const isCancelled = (error) =>
-  error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request';
+  ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'SIGN_IN_CANCELED'].includes(error?.code);
 
 // State that changes on its own (positions, clock); everything else comes from the user.
 const DATA_KEYS = new Set(['members', 'positions', 'tick', 'roster', 'groupName']);

@@ -1,6 +1,8 @@
-// Thin wrapper over the browser Geolocation API. It only reads the position; sharing it
-// with a group is up to ui/friends.js.
+// Thin wrapper over the browser Geolocation API (or the native GPS inside the Android app).
+// It only reads the position; sharing it with a group is up to ui/friends.js.
 import { isFatalLocationError } from '../lib/location.js';
+import { isNativeApp } from '../platform.js';
+import { createNativeLocator } from './locator-native.js';
 
 const WATCH_OPTIONS = { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 };
 
@@ -12,6 +14,7 @@ const WATCH_OPTIONS = { enableHighAccuracy: true, maximumAge: 5000, timeout: 200
  * @param {() => void} [handlers.onWaiting] no signal yet (indoors, in a gondola). The watch goes on.
  */
 export function createLocator({ onFix, onError, onWaiting = () => {} }) {
+  if (isNativeApp()) return createNativeLocator({ onFix, onError });
   let watchId = null;
   let hasFix = false;
   let toldWaiting = false; // once per start, not at every timeout

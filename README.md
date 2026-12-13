@@ -106,6 +106,31 @@ Usa el proyecto de Firebase `mapas-esqui-3d` (plan Spark, gratuito). Para montar
 
 Mientras `FIREBASE_CONFIG` sea `null`, el botón «Amigos» no aparece. El plan gratuito admite 100 conexiones simultáneas.
 
+## App de Android
+
+La app de Android es la misma web empaquetada con [Capacitor](https://capacitorjs.com): mismo código (`src/`) y mismos datos de Firebase, así que quien usa la app y quien usa la web ven lo mismo. iOS usa la web.
+
+Lo que cambia dentro de la app (`isNativeApp()` en `src/platform.js`):
+
+- **GPS**: sigue funcionando con la pantalla bloqueada o la app en segundo plano (`src/ui/locator-native.js`). Android muestra un aviso fijo mientras está activo.
+- **Entrar con Google**: usa el selector de cuentas de Android en lugar de una ventana del navegador.
+- **Posición compartida**: se envía por la red del propio Android, que no se frena en segundo plano.
+- **Partes de pistas**: se leen de la web publicada (`PUBLISHED_SITE` en `src/app-config.js`).
+
+Para generarla hacen falta el JDK 21 y el SDK de Android (`ANDROID_HOME`):
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run android:sync` | Compila la web y la copia al proyecto `android/` |
+| `npm run android:apk` | Lo anterior y genera `android/app/build/outputs/apk/debug/app-debug.apk` |
+
+Para que se pueda entrar con Google desde la app hay que hacer dos cosas, una sola vez:
+
+1. En la consola de Firebase, **Configuración del proyecto → Tus apps → Añadir app → Android**, con el paquete `io.github.juanmber.traza` y la huella SHA-1 del certificado con el que se firma el APK (`keytool -list -v -keystore <almacén>`). No hace falta descargar `google-services.json`.
+2. Copiar el **ID de cliente web** (Authentication → Método de inicio de sesión → Google → Configuración del SDK web) en `GOOGLE_WEB_CLIENT_ID` (`src/net/firebase-config.js`).
+
+Todos los APK que se repartan deben ir firmados con el mismo certificado: si cambia, Android no deja actualizar la app y Google deja de reconocerla.
+
 ## Webcams
 
 La lista de cada estación está en `scripts/webcams/<id>.json`. Para añadir o corregir una, edita el fichero y lanza `npm run data:build -- <id>`. Las posiciones son aproximadas.

@@ -12,6 +12,13 @@ export const FIREBASE_CONFIG = {
   appId: '1:397795600431:web:412d0683047a96e84f3eda',
 };
 
+/**
+ * Only for the Android app: the "Web client ID" of the Google sign-in provider (Firebase console,
+ * Authentication > Sign-in method > Google > Web SDK configuration). Public, like the rest.
+ * While it is null, the Android app cannot sign in; the web does not use it.
+ */
+export const GOOGLE_WEB_CLIENT_ID = null;
+
 // Local test setup (npm run emulators, then open the app with ?emulador).
 export const EMULATOR_CONFIG = {
   apiKey: 'demo-key',

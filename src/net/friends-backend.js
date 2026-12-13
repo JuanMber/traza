@@ -10,12 +10,14 @@
 //   groups/{code}/name                optional name any member can change
 //   groups/{code}/members/{uid}       copy of the profile; membership is what grants access
 //   groups/{code}/positions/{uid}     last position shared today
+import { CapacitorHttp } from '@capacitor/core';
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   connectAuthEmulator,
   getAuth,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -33,9 +35,44 @@ import {
 } from 'firebase/database';
 
 import { groupsOf } from '../lib/friends.js';
+import { isNativeApp } from '../platform.js';
+import { GOOGLE_WEB_CLIENT_ID } from './firebase-config.js';
 
 // Same site as the Vite dev server, so the sign-in redirect is not treated as third party.
 const EMULATOR_HOST = 'localhost';
+const NATIVE_WRITE_TIMEOUT_MS = 10000;
+
+/** The Google account chooser of Android: a web popup cannot sign in from inside an app. */
+async function loadNativeGoogle() {
+  if (!GOOGLE_WEB_CLIENT_ID) throw new Error('missing-client-id');
+  const { GoogleSignIn } = await import('@capawesome/capacitor-google-sign-in');
+  await GoogleSignIn.initialize({ clientId: GOOGLE_WEB_CLIENT_ID });
+  return GoogleSignIn;
+}
+
+async function nativeSignIn(auth) {
+  const google = await loadNativeGoogle();
+  const { idToken } = await google.signIn();
+  return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+}
+
+/**
+ * Writes a value through Android's own network stack: with the app in the background for a
+ * while, Android slows down what the web view sends, and a position must not arrive late.
+ */
+async function nativeWrite(auth, databaseURL, path, value) {
+  // Renewing the token goes through the web view: if that stalls, give up so the fallback runs.
+  const late = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), NATIVE_WRITE_TIMEOUT_MS));
+  const token = await Promise.race([auth.currentUser.getIdToken(), late]);
+  const response = await CapacitorHttp.put({
+    url: `${databaseURL}/${path}.json?auth=${encodeURIComponent(token)}`,
+    headers: { 'Content-Type': 'application/json' },
+    data: value,
+    connectTimeout: NATIVE_WRITE_TIMEOUT_MS,
+    readTimeout: NATIVE_WRITE_TIMEOUT_MS,
+  });
+  if (response.status >= 400) throw new Error(`HTTP ${response.status}`);
+}
 
 /**
  * @param {object} config Firebase web config; `emulator: true` uses the local emulators
@@ -50,6 +87,15 @@ export function createFriendsBackend(config) {
   }
   const uid = () => auth.currentUser?.uid;
   const at = (path) => ref(db, path);
+  // The Android app sends positions by another road than everything else, so the two can arrive
+  // out of order. Whatever takes the position away waits for the write on its way and makes any
+  // later retry void: a late position must never undo "stop sharing".
+  let withdrawals = 0;
+  let nativeWriting = Promise.resolve();
+  const withdraw = () => {
+    withdrawals += 1;
+    return nativeWriting;
+  };
 
   return {
     /** @param {(user: {uid: string, name: string, photo: string|null}|null) => void} callback */
@@ -60,8 +106,16 @@ export function createFriendsBackend(config) {
     },
     // A popup works on GitHub Pages; the redirect flow breaks there when third-party storage is
     // blocked. Against the local emulators (same site) a redirect is fine and easier to test.
-    signIn: () => (config.emulator ? signInWithRedirect : signInWithPopup)(auth, new GoogleAuthProvider()),
-    signOut: () => signOut(auth),
+    signIn() {
+      if (isNativeApp()) return nativeSignIn(auth);
+      return (config.emulator ? signInWithRedirect : signInWithPopup)(auth, new GoogleAuthProvider());
+    },
+    async signOut() {
+      // Also forget the account on the device, so the next sign-in can choose another one.
+      if (isNativeApp()) await loadNativeGoogle().then((google) => google.signOut()).catch(() => null);
+      await withdraw();
+      return signOut(auth);
+    },
 
     /** @returns {Promise<{active: string|null, codes: string[]}>} see groupsOf */
     async myGroups() {
@@ -141,7 +195,8 @@ export function createFriendsBackend(config) {
       });
     },
     /** @param {string|null} next the group to use afterwards, when the account has another */
-    leaveGroup(code, next = null) {
+    async leaveGroup(code, next = null) {
+      await withdraw();
       return update(ref(db), {
         [`groups/${code}/positions/${uid()}`]: null,
         [`groups/${code}/members/${uid()}`]: null,
@@ -167,11 +222,20 @@ export function createFriendsBackend(config) {
     publish(code, { lon, lat, ele }) {
       const value = { lon, lat, t: serverTimestamp() };
       if (Number.isFinite(ele)) value.ele = ele;
-      return set(at(`groups/${code}/positions/${uid()}`), value);
+      const path = `groups/${code}/positions/${uid()}`;
+      if (!isNativeApp()) return set(at(path), value);
+      // If the native route fails, the usual one still gets the position there, unless sharing
+      // stopped in the meantime.
+      const turn = withdrawals;
+      const sent = nativeWrite(auth, config.databaseURL, path, { ...value, t: { '.sv': 'timestamp' } }).catch(() =>
+        turn === withdrawals ? set(at(path), value) : null,
+      );
+      nativeWriting = sent.catch(() => null);
+      return sent;
     },
     /** @param {string|null} name null removes it */
     setGroupName: (code, name) => (name ? set(at(`groups/${code}/name`), name) : remove(at(`groups/${code}/name`))),
-    unpublish: (code) => remove(at(`groups/${code}/positions/${uid()}`)),
+    unpublish: (code) => withdraw().then(() => remove(at(`groups/${code}/positions/${uid()}`))),
     /** Deletes someone's position from a previous day (allowed by the rules after 12 h). */
     purge: (code, otherUid) => remove(at(`groups/${code}/positions/${otherUid}`)),
   };

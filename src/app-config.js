@@ -12,5 +12,8 @@ export const AUTHOR = {
  */
 export const FEEDBACK = { web3formsKey: 'd25d8143-cdec-4ee6-8a63-9a7ccac74a3c' };
 
+/** Where the web is published. The Android app reads the hourly piste bulletins from here. */
+export const PUBLISHED_SITE = 'https://juanmber.github.io/traza/';
+
 /** Visit counter. The code is the GoatCounter site name: 'traza' for traza.goatcounter.com. */
 export const ANALYTICS = { goatcounterCode: 'traza' };

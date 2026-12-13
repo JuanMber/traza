@@ -8,7 +8,9 @@ import './styles/home.css';
 import './styles/about.css';
 import './styles/route.css';
 
+import { PUBLISHED_SITE } from './app-config.js';
 import { loadMapData, resortDataUrl } from './data.js';
+import { isNativeApp } from './platform.js';
 import { createLiveFeed } from './live.js';
 import { createStore, readUrlState, sunClockOf, writeUrlState } from './store.js';
 import { buildLive, closedKeys } from './lib/live.js';
@@ -249,7 +251,8 @@ function startLiveFeed(store, data) {
   createLiveFeed({
     resorts: liveResorts,
     sites: weatherSites,
-    publishedUrl: `${resortDataUrl(id)}live.json`,
+    // The copy packed inside the Android app would be as old as the app: read the site's.
+    publishedUrl: `${isNativeApp() ? `${PUBLISHED_SITE}data/${id}/` : resortDataUrl(id)}live.json`,
     onBulletins: (bulletins) => settle('bulletins', () => liveOf(bulletins)),
     // A failed refresh keeps the forecast already on screen.
     onWeather: (weather) => settle('weather', () => (weather ? { weather } : {})),
