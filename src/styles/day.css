@@ -1,0 +1,54 @@
+/* "Mi día": the pill with the running total sits under the weather pill; its details share the
+   card's place on screen (class "card day"). */
+.day-chip {
+  position: fixed;
+  top: calc(var(--edge) + 56px);
+  right: var(--edge);
+  z-index: 2;
+  min-height: 36px;
+  padding: 4px 14px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: #fff;
+  background: var(--ink);
+  border: 0;
+  border-radius: var(--pill);
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+
+.day-chip[hidden],
+.day[hidden] {
+  display: none;
+}
+
+.day-chip:active {
+  transform: scale(0.98);
+}
+
+.day__season,
+.day__note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.day__season {
+  font-weight: 700;
+}
+
+.day__note {
+  color: var(--ink-soft);
+}
+
+.day .card__focus[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .day-chip {
+    top: calc(var(--edge) + 56px + env(safe-area-inset-top, 0px));
+    right: auto;
+    left: var(--edge);
+  }
+}

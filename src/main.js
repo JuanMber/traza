@@ -7,6 +7,7 @@ import './styles/meeting.css';
 import './styles/home.css';
 import './styles/about.css';
 import './styles/route.css';
+import './styles/day.css';
 
 import { PUBLISHED_SITE } from './app-config.js';
 import { loadMapData, resortDataUrl } from './data.js';
@@ -27,6 +28,7 @@ import { createView } from './scene/view.js';
 import { createPanel } from './ui/panel.js';
 import { createCard, createTooltip, findFeature } from './ui/card.js';
 import { createRoute } from './ui/route.js';
+import { createDay } from './ui/day.js';
 import { el } from './ui/dom.js';
 import { createAbout, startAnalytics } from './ui/about.js';
 import { renderHome } from './ui/home.js';
@@ -200,7 +202,7 @@ function initialState() {
 }
 
 /** GPS: the position stays on this device unless the user shares it with a group (ui/friends.js). */
-function bindLocation(store, data, view, panel) {
+function bindLocation(store, data, view, panel, day) {
   const stopLocating = (message) => {
     store.set({ locating: false, me: null });
     if (message) showToast(message);
@@ -208,8 +210,10 @@ function bindLocation(store, data, view, panel) {
   const locator = createLocator({
     onFix(fix) {
       const me = describeLocation(fix, data);
-      if (me.inside) store.set({ me });
-      else stopLocating(`Estás fuera del mapa de ${data.resort.name}.`);
+      if (!me.inside) return stopLocating(`Estás fuera del mapa de ${data.resort.name}.`);
+      // The card shows whole metres; the day's count wants the terrain's height as it is.
+      day.add({ ...me, ele: data.heightmap.sample(me.x, me.z), speed: fix.speed, t: fix.t });
+      return store.set({ me });
     },
     onError: (code) => stopLocating(locationErrorText(code)),
     onWaiting: () => showToast('Buscando señal GPS… Sigo intentándolo.'),
@@ -220,8 +224,10 @@ function bindLocation(store, data, view, panel) {
   });
   return (state, previous) => {
     if (state.locating !== previous.locating) {
-      if (state.locating) locator.start();
-      else locator.stop();
+      if (state.locating) {
+        day.rest();
+        locator.start();
+      } else locator.stop();
     }
     if (state.me === previous.me) return;
     view.setUserPosition(state.me);
@@ -330,12 +336,23 @@ async function start(resort) {
     view.setSun(sunOf(state, resort.sunSite)?.direction ?? null);
     renderSun(state, resort.sunSite);
   };
-  const applyLocation = bindLocation(store, data, view, panel);
+  const day = createDay({
+    root: $('day'),
+    chip: $('day-chip'),
+    resort,
+    onMessage: showToast,
+    onOpen() {
+      route.close();
+      store.set({ selected: null, ...(isMobile() ? { sheet: 'none' } : {}) });
+    },
+  });
+  const applyLocation = bindLocation(store, data, view, panel, day);
   const changed = (state, previous, keys) => keys.some((key) => state[key] !== previous[key]);
 
   store.subscribe((state, previous) => {
     if (state.season !== previous.season) view.setSeason(state.season);
     if (state.selected !== previous.selected) view.setSelected(state.selected);
+    if (state.selected && !previous.selected) day.close();
     if (state.live !== previous.live) view.setClosed(closedKeys(state.live));
     if (changed(state, previous, ['selected', 'live'])) card.render(state.selected, state.live);
     if (changed(state, previous, ['hiddenDiffs', 'liftsVisible', 'tab', 'serviceKind'])) applyLayers(state);

@@ -230,5 +230,6 @@ export function createRoute({ root, data, store, view }) {
       setOrigin(selection);
       return true;
     },
+    close,
   };
 }

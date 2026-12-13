@@ -106,6 +106,12 @@ Usa el proyecto de Firebase `mapas-esqui-3d` (plan Spark, gratuito). Para montar
 
 Mientras `FIREBASE_CONFIG` sea `null`, el botón «Amigos» no aparece. El plan gratuito admite 100 conexiones simultáneas.
 
+## Mi día
+
+Con «Mi ubicación» activa, la app cuenta sola los kilómetros esquiados, el desnivel bajado y la velocidad máxima (`src/lib/track.js`, `src/ui/day.js`). Los remontes se distinguen porque suben y no se suman a lo esquiado. Se guarda solo en el dispositivo (`localStorage`, por estación) y cada día empieza de cero; de los anteriores queda un resumen para el total de la temporada.
+
+El día se puede sacar como archivo GPX: la web lo descarga y la app de Android abre «Compartir», donde se puede elegir Strava. No hay conexión directa con Strava: exigiría un servidor propio para guardar su clave secreta.
+
 ## App de Android
 
 La app de Android es la misma web empaquetada con [Capacitor](https://capacitorjs.com): mismo código (`src/`) y mismos datos de Firebase, así que quien usa la app y quien usa la web ven lo mismo. iOS usa la web.

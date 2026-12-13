@@ -42,7 +42,9 @@ export function createNativeLocator({ onFix, onError }) {
         if (error.code === 'NOT_AUTHORIZED') fail(PERMISSION_DENIED);
         return;
       }
-      if (location) onFix({ lon: location.longitude, lat: location.latitude, accuracy: location.accuracy });
+      if (!location) return;
+      const { longitude: lon, latitude: lat, accuracy, speed, time } = location;
+      onFix({ lon, lat, accuracy, speed, t: time ?? Date.now() });
     });
     watcher.catch(() => fail(UNAVAILABLE));
   }

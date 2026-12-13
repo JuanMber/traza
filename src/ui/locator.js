@@ -32,9 +32,9 @@ export function createLocator({ onFix, onError, onWaiting = () => {} }) {
     }
     stop();
     watchId = navigator.geolocation.watchPosition(
-      ({ coords }) => {
+      ({ coords, timestamp }) => {
         hasFix = true;
-        onFix({ lon: coords.longitude, lat: coords.latitude, accuracy: coords.accuracy });
+        onFix({ lon: coords.longitude, lat: coords.latitude, accuracy: coords.accuracy, speed: coords.speed, t: timestamp });
       },
       (error) => {
         // A lost signal is part of a day in the mountains: only a refusal ends the watch.
