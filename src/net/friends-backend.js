@@ -47,12 +47,14 @@ async function loadNativeGoogle() {
   if (!GOOGLE_WEB_CLIENT_ID) throw new Error('missing-client-id');
   const { GoogleSignIn } = await import('@capawesome/capacitor-google-sign-in');
   await GoogleSignIn.initialize({ clientId: GOOGLE_WEB_CLIENT_ID });
-  return GoogleSignIn;
+  // Wrapped on purpose: a promise that resolved to the plugin itself would call its "then",
+  // which Capacitor forwards to Android as a method that does not exist.
+  return { plugin: GoogleSignIn };
 }
 
 async function nativeSignIn(auth) {
-  const google = await loadNativeGoogle();
-  const { idToken } = await google.signIn();
+  const { plugin } = await loadNativeGoogle();
+  const { idToken } = await plugin.signIn();
   return signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
 }
 
@@ -112,7 +114,7 @@ export function createFriendsBackend(config) {
     },
     async signOut() {
       // Also forget the account on the device, so the next sign-in can choose another one.
-      if (isNativeApp()) await loadNativeGoogle().then((google) => google.signOut()).catch(() => null);
+      if (isNativeApp()) await loadNativeGoogle().then(({ plugin }) => plugin.signOut()).catch(() => null);
       await withdraw();
       return signOut(auth);
     },
