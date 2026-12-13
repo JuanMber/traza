@@ -1,6 +1,12 @@
 // DOM of the "Amigos" sheet, rebuilt from the controller's state on every change.
 import { colorOf, initials } from '../lib/friends.js';
 import { el } from './dom.js';
+import { isNativeApp } from '../platform.js';
+
+// What stops the updates: a web page sleeps when hidden; the installed app only when it is closed.
+const SHARE_LIMIT = isNativeApp()
+  ? 'Sigue actualizándose con la pantalla apagada; al cerrar la app del todo, no.'
+  : 'Con la app cerrada no se actualiza.';
 
 const spacedCode = (code) => `${code.slice(0, 4)} ${code.slice(4)}`;
 
@@ -114,7 +120,7 @@ function shareToggle(state, on) {
         className: 'friends__share-note',
         text: state.paused
           ? 'En pausa: el GPS está apagado o sin permiso, o estás fuera del mapa. Se reanuda al volver a abrir la app, o actívalo ahora.'
-          : 'Solo dentro del mapa. Tu grupo ve tu última posición hasta medianoche o hasta que dejes de compartir. Con la app cerrada no se actualiza.',
+          : `Solo dentro del mapa. Tu grupo ve tu última posición hasta medianoche o hasta que dejes de compartir. ${SHARE_LIMIT}`,
       }),
     ]),
   ]);
