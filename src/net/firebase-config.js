@@ -17,7 +17,7 @@ export const FIREBASE_CONFIG = {
  * Authentication > Sign-in method > Google > Web SDK configuration). Public, like the rest.
  * While it is null, the Android app cannot sign in; the web does not use it.
  */
-export const GOOGLE_WEB_CLIENT_ID = null;
+export const GOOGLE_WEB_CLIENT_ID = '397795600431-97igr8drlla8fbpt5hl8fqj9411a94nt.apps.googleusercontent.com';
 
 // Local test setup (npm run emulators, then open the app with ?emulador).
 export const EMULATOR_CONFIG = {
