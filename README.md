@@ -122,7 +122,10 @@ Para generarla hacen falta el JDK 21 y el SDK de Android (`ANDROID_HOME`):
 | Comando | Qué hace |
 | --- | --- |
 | `npm run android:sync` | Compila la web y la copia al proyecto `android/` |
-| `npm run android:apk` | Lo anterior y genera `android/app/build/outputs/apk/debug/app-debug.apk` |
+| `npm run android:apk` | Lo anterior y genera el APK para repartir, `android/app/build/outputs/apk/release/app-release.apk` |
+| `npm run android:icons` | Vuelve a dibujar los iconos y la pantalla de arranque a partir de `public/logo.svg` |
+
+El APK se reparte adjunto a una *Release* del repositorio, con el nombre `traza.apk`: el enlace https://github.com/JuanMber/traza/releases/latest/download/traza.apk descarga siempre el último. Va firmado con la clave de pruebas del ordenador donde se compila (`~/.android/debug.keystore`), que es la registrada en Firebase.
 
 Para que se pueda entrar con Google desde la app hay que hacer dos cosas, una sola vez:
 

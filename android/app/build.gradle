@@ -24,8 +24,11 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // The APK handed out to friends: not debuggable, and signed with this computer's
+            // debug key, the one registered in Firebase. Change the key and nobody can update
+            // the app nor sign in with Google until the new fingerprint is registered.
+            signingConfig signingConfigs.debug
+            minifyEnabled false
         }
     }
 }

@@ -15,8 +15,9 @@
     "data": "node scripts/all.js",
     "data:live": "node scripts/fetch-live.js",
     "emulators": "firebase emulators:start --only auth,database --project demo-amigos",
+    "android:icons": "node scripts/android-icons.js",
     "android:sync": "vite build && cap sync android",
-    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug"
+    "android:apk": "npm run android:sync && cd android && gradlew.bat assembleRelease"
   },
   "dependencies": {
     "@capacitor-community/background-geolocation": "^2.0.0",
