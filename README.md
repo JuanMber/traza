@@ -165,7 +165,7 @@ Ninguna de estas fuentes responde a un navegador desde otra web, así que los pa
 
 - Relieve y ortofoto de las estaciones españolas (MDT05, PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0 (scne.es).
 - Relieve y ortofoto de Les 3 Vallées (RGE ALTI): © IGN France, Licence Ouverte.
-- Estaciones de Andorra: relieve del IGN España (MDT05, CC BY 4.0) y ortofoto 2025 © Govern d'Andorra (IDE Andorra, sig.govern.ad). El aviso legal de cartografia.ad solo permite el uso privado y personal de sus contenidos: publicar esas imágenes necesita su consentimiento. Fuera de la frontera la ortofoto queda en blanco.
+- Estaciones de Andorra: relieve del IGN España (MDT05, CC BY 4.0) e imagen Sentinel-2 cloudless 2016 de EOX IT Services GmbH (https://cloudless.eox.at, contiene datos Copernicus Sentinel 2016 modificados), CC BY 4.0. Es de satélite, unos 10 m por píxel: menos nítida que las ortofotos del resto. La ortofoto del Govern d'Andorra es mejor pero su aviso legal solo permite el uso privado, así que no se usa.
 - Pistas, remontes y sitios para comer: © colaboradores de OpenStreetMap, licencia ODbL.
 - Webcams: enlaces e imágenes de las estaciones y sus proveedores.
 - Tiempo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso no comercial.

@@ -24,7 +24,7 @@ export default {
   source: 'andorra',
   // The resort and El Serrat, the last village of the valley.
   area: { west: 1.452, east: 1.545, south: 42.603, north: 42.652 },
-  // The ski domain gets sharper imagery.
+  // Kept for the data scripts; this provider has a single level of detail.
   detailArea: { west: 1.468, east: 1.512, south: 42.612, north: 42.642 },
   /** Place labels shown on the map. */
   places: [
@@ -44,7 +44,7 @@ export default {
   maxDistance: 14000,
   /** Point used for the sun position. */
   sunSite: { lon: 1.499, lat: 42.627 },
-  terrainCredit: 'Relieve © IGN España (CC BY 4.0, scne.es) · Ortofoto 2025 © Govern d\'Andorra',
+  terrainCredit: 'Relieve © IGN España (CC BY 4.0, scne.es) · Imagen: Sentinel-2 cloudless 2016, EOX (CC BY 4.0)',
   /** The resort's own page with the state of pistes and lifts, read by scripts/live and shipped with the site. */
   liveResorts: [{ slug: 'ordino-arcalis', source: 'grandvalira-resorts', url: 'https://www.ordinoarcalis.com/es/estacion/estado-pistas', zones: ZONES, counted: true }],
   liveCredit: 'Estado de pistas: ordinoarcalis.com',

@@ -24,7 +24,7 @@ export default {
   source: 'andorra',
   // Both sectors and La Massana, where the gondola to Pal starts.
   area: { west: 1.425, east: 1.53, south: 42.512, north: 42.592 },
-  // The ski domain gets sharper imagery.
+  // Kept for the data scripts; this provider has a single level of detail.
   detailArea: { west: 1.44, east: 1.505, south: 42.523, north: 42.58 },
   /** Place labels shown on the map. */
   places: [
@@ -47,7 +47,7 @@ export default {
   maxDistance: 24000,
   /** Point used for the sun position. */
   sunSite: { lon: 1.49, lat: 42.536 },
-  terrainCredit: 'Relieve © IGN España (CC BY 4.0, scne.es) · Ortofoto 2025 © Govern d\'Andorra',
+  terrainCredit: 'Relieve © IGN España (CC BY 4.0, scne.es) · Imagen: Sentinel-2 cloudless 2016, EOX (CC BY 4.0)',
   /** The resort's own page with the state of pistes and lifts, read by scripts/live and shipped with the site. */
   liveResorts: [{ slug: 'pal-arinsal', source: 'grandvalira-resorts', url: 'https://www.palarinsal.com/es/estacion/parte-nieve', zones: ZONES, counted: true }],
   liveCredit: 'Estado de pistas: palarinsal.com',
