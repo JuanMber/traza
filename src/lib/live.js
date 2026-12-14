@@ -19,11 +19,11 @@ const LABELS = {
   hold: ['En espera', 'En espera'],
   closed: ['Cerrada', 'Cerrado'],
 };
-// Words that say what kind of lift it is, in French and Spanish, with the abbreviations of the bulletins.
+// Words that say what kind of lift it is, in French, Spanish and Catalan, with the abbreviations of the bulletins.
 const LIFT_WORDS =
-  /^(funitel|telecabine|telepherique|telesiege|teleski|tapis|telecabina|telesilla|telesqui|telecuerda|alfombra( doble| magica)?|cinta|tc|tsd|ts|tk|tq|tph)( (de la|des|du|de|d))? /;
+  /^(funitel|telecabine|telepherique|telesiege|teleski|tapis|telecabina|telesilla|telecadira|telesqui|telecuerda|alfombra( doble| magica)?|cinta|tc|tsd|ts|tk|tq|tph)( (de la|des|du|de|d))? /;
 // Articles and prepositions that one source writes and another drops: "Cuesta de las Artesillas".
-const FILLER_WORDS = new Set(['a', 'de', 'del', 'el', 'la', 'las', 'los']);
+const FILLER_WORDS = new Set(['a', 'de', 'del', 'dels', 'el', 'els', 'l', 'la', 'las', 'los']);
 const ROMAN = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8' };
 
 /** "cuesta de las artesillas ii" → "cuesta artesillas 2". The first word is never a numeral. */
@@ -45,24 +45,59 @@ export function liveName(name) {
   return essentialWords(plain.replace(/\bboulevard\b/g, 'bd').replace(LIFT_WORDS, ''));
 }
 
+// A code some maps and bulletins put before the name of a lift: its kind and seats ("TSD6", "TC10").
+const LIFT_CODE = /^\s*t[a-z]{1,3}\d+\s+/i;
+
+/** Name without that code: "TC8 Canillo" → "canillo". Several lifts may share it ("TC10 Tarter", "TSD4 Tarter"). */
+export const looseName = (name) => liveName(String(name).replace(LIFT_CODE, ''));
+
 /** @param {string} status @param {string} kind 'piste' | 'lift' */
 export const statusLabel = (status, kind) => LABELS[status]?.[kind === 'piste' ? 0 : 1] ?? 'Sin dato';
 
 const clockOf = (value) => (typeof value === 'string' && /^\d{2}:\d{2}$/.test(value) ? value : null);
 
-/** Bulletin entries by comparable name. Repeated names keep the most open state. */
-function indexEntries(entries) {
-  const index = new Map();
-  for (const entry of Array.isArray(entries) ? entries : []) {
-    if (typeof entry?.name !== 'string' || !Object.hasOwn(RAW_STATUS, entry.status)) continue;
-    const status = RAW_STATUS[entry.status];
-    const name = liveName(entry.name);
-    if (!name) continue;
-    const known = index.get(name);
-    if (known && RANK.indexOf(known.status) >= RANK.indexOf(status)) continue;
-    index.set(name, { status, opens: clockOf(entry.opening_time), closes: clockOf(entry.closing_time) });
+/** The bulletin entries that can be shown, each with its comparable name. */
+function usableEntries(entries) {
+  return (Array.isArray(entries) ? entries : [])
+    .filter((entry) => typeof entry?.name === 'string' && Object.hasOwn(RAW_STATUS, entry.status))
+    .map((entry) => ({
+      key: liveName(entry.name),
+      written: entry.name.trim().toLowerCase(),
+      loose: looseName(entry.name),
+      state: { status: RAW_STATUS[entry.status], opens: clockOf(entry.opening_time), closes: clockOf(entry.closing_time) },
+    }))
+    .filter((entry) => entry.key);
+}
+
+/** How many names, as written, share each loose name. */
+function looseCounts(pairs) {
+  const names = new Map();
+  for (const [loose, written] of pairs) names.set(loose, (names.get(loose) ?? new Set()).add(written));
+  return new Map([...names].map(([loose, keys]) => [loose, keys.size]));
+}
+
+/**
+ * Looks a map name up in a bulletin: by its full comparable name (repeated names keep the most
+ * open state) and, failing that, without the lift code, but only when that leaves no doubt on
+ * either side: two lifts that differ just in their code never share a state.
+ * @returns {(name: string) => object|undefined}
+ */
+function entryFinder(entries, items) {
+  const usable = usableEntries(entries);
+  const exact = new Map();
+  for (const { key, state } of usable) {
+    const known = exact.get(key);
+    if (!known || RANK.indexOf(known.status) < RANK.indexOf(state.status)) exact.set(key, state);
   }
-  return index;
+  const inBulletin = looseCounts(usable.map((entry) => [entry.loose, entry.written]));
+  const inMap = looseCounts(items.filter((item) => item.name).map((item) => [looseName(item.name), item.name.trim().toLowerCase()]));
+  const loose = new Map(usable.filter((entry) => inBulletin.get(entry.loose) === 1).map((entry) => [entry.loose, entry.state]));
+  return (name) => {
+    const found = exact.get(liveName(name));
+    if (found) return found;
+    const key = looseName(name);
+    return inMap.get(key) === 1 ? loose.get(key) : undefined;
+  };
 }
 
 /**
@@ -80,14 +115,16 @@ export function matchStatuses(bulletins, { pistes, lifts }) {
       (piste) => piste?.activity_type === 'downhill',
     );
     const sources = [
-      ['piste', pistes, indexEntries(downhill)],
-      ['lift', lifts, indexEntries(detail?.lifts)],
+      ['piste', pistes, downhill],
+      ['lift', lifts, detail?.lifts],
     ];
-    for (const [kind, items, index] of sources) {
-      for (const item of items) {
+    for (const [kind, items, entries] of sources) {
+      const inZones = items.filter((item) => zones.includes(item.zone));
+      const find = entryFinder(entries, inZones);
+      for (const item of inZones) {
         const key = `${kind}:${item.id}`;
-        if (!item.name || !zones.includes(item.zone) || taken.has(key)) continue;
-        const entry = index.get(liveName(item.name));
+        if (!item.name || taken.has(key)) continue;
+        const entry = find(item.name);
         if (!entry) continue;
         taken.add(key);
         found.push([key, entry]);

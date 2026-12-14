@@ -1,0 +1,10 @@
+[
+  {"name":"Encamp","ele":2500,"lon":1.659,"lat":42.543,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15090.jpeg"},
+  {"name":"Canillo","ele":2000,"lon":1.616,"lat":42.555,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15065.jpeg"},
+  {"name":"El Tarter","ele":2100,"lon":1.648,"lat":42.568,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15045.jpeg"},
+  {"name":"Soldeu · Estadi Creand","ele":1750,"lon":1.667,"lat":42.572,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15061.jpeg"},
+  {"name":"Soldeu · Espiolets","ele":2250,"lon":1.663,"lat":42.563,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15060.jpeg"},
+  {"name":"Grau Roig","ele":2120,"lon":1.7,"lat":42.533,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15050.jpeg"},
+  {"name":"Pas de la Casa · 2540 m","ele":2540,"lon":1.718,"lat":42.531,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15056.jpeg"},
+  {"name":"Pas de la Casa · 2100 m","ele":2100,"lon":1.731,"lat":42.539,"page":"https://www.grandvalira.com/es/estacion/webcams","image":"https://wtvpict.feratel.com/picture/37/15055.jpeg"}
+]

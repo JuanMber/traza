@@ -3,7 +3,10 @@
 import baqueira from './baqueira.js';
 import cerler from './cerler.js';
 import formigalPanticosa from './formigal-panticosa.js';
+import grandvalira from './grandvalira.js';
 import javalambre from './javalambre.js';
+import ordinoArcalis from './ordino-arcalis.js';
+import palArinsal from './pal-arinsal.js';
 import sierraNevada from './sierra-nevada.js';
 import troisVallees from './3-vallees.js';
 import valdelinares from './valdelinares.js';
@@ -15,7 +18,19 @@ export const APP_NAME = 'Traza';
 /** Query parameter that carries the resort: ?estacion=baqueira */
 export const RESORT_PARAM = 'estacion';
 
-export const RESORTS = [troisVallees, baqueira, formigalPanticosa, cerler, sierraNevada, valdesqui, valdelinares, javalambre];
+export const RESORTS = [
+  troisVallees,
+  baqueira,
+  grandvalira,
+  palArinsal,
+  ordinoArcalis,
+  formigalPanticosa,
+  cerler,
+  sierraNevada,
+  valdesqui,
+  valdelinares,
+  javalambre,
+];
 const LEGACY_INVITE_RESORT = 'baqueira';
 
 /** @returns {object|null} the resort config, or null when the id is unknown */

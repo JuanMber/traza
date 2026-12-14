@@ -4,6 +4,7 @@ import {
   closedKeys,
   formatUpdated,
   liveName,
+  looseName,
   matchStatuses,
   nearestCam,
   statusLabel,
@@ -55,11 +56,42 @@ describe('live status', () => {
     expect(liveName('Alfombra Doble Dauro 2')).toBe(liveName('Alfombra Dauro II'));
     expect(liveName('Cuesta de las Artesillas')).toBe(liveName('Cuesta Artesillas'));
     expect(liveName('La Solana')).toBe('solana');
+    expect(looseName('TSD6 Tosa Espiolets')).toBe('tosa espiolets');
+    expect(liveName('TC10 Tarter')).not.toBe(liveName('TSD4 Tarter'));
+    expect(liveName('Telecadira Serra I')).toBe(liveName('la Serra I'));
+    expect(liveName("l'Abarsetar")).toBe(liveName('Abarsetar'));
     expect(liveName('Principiantes 4')).toBe(liveName('Principiantes IV'));
     expect(liveName('V')).toBe('v');
     expect(liveName('La')).toBe('la');
     expect(liveName('Loze A')).not.toBe(liveName('Loze'));
     expect(liveName('Vuelta a Zahareña')).toBe(liveName('Vuelta Zahareña'));
+  });
+
+  test('a lift code is ignored only when it leaves no doubt', () => {
+    const map = {
+      pistes: [],
+      lifts: [
+        { id: 0, name: 'TC8 Canillo', zone: 'A' },
+        { id: 1, name: 'TC10 Tarter', zone: 'A' },
+        { id: 2, name: 'TSD4 Tarter', zone: 'A' },
+        { id: 3, name: 'TK Espiolets', zone: 'A' },
+        { id: 4, name: 'Tapis Espiolets', zone: 'A' },
+      ],
+    };
+    const detail = {
+      lifts: [
+        { name: 'Canillo', status: 'open' },
+        { name: 'TC10 Tarter', status: 'open' },
+        { name: 'TSD4 Tarter', status: 'closed' },
+        { name: 'TLC2 Espiolets', status: 'open' },
+      ],
+    };
+    const statuses = matchStatuses([{ zones: ['A'], detail }], map);
+    expect(statuses['lift:0'].status).toBe('open');
+    expect(statuses['lift:1'].status).toBe('open');
+    expect(statuses['lift:2'].status).toBe('closed');
+    expect(statuses['lift:3']).toBeUndefined();
+    expect(statuses['lift:4']).toBeUndefined();
   });
 
   test('matches by name inside the zones of the bulletin only', () => {

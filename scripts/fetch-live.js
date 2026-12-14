@@ -5,12 +5,19 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { RESORTS } from '../src/resorts/index.js';
 import * as aramon from './live/aramon.js';
+import * as grandvaliraResorts from './live/grandvalira-resorts.js';
 import * as openPiste from './live/open-piste.js';
 import * as sierraNevada from './live/sierra-nevada.js';
 import * as valdesqui from './live/valdesqui.js';
 
 /** Readers by the `source` of a bulletin in the resort file; open-piste when it names none. */
-const SOURCES = { 'open-piste': openPiste, aramon, 'sierra-nevada': sierraNevada, valdesqui };
+const SOURCES = {
+  'open-piste': openPiste,
+  aramon,
+  'grandvalira-resorts': grandvaliraResorts,
+  'sierra-nevada': sierraNevada,
+  valdesqui,
+};
 const DEFAULT_SOURCE = 'open-piste';
 
 function fetchBulletin(bulletin) {

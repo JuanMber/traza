@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parsePage as parseAramon } from './aramon.js';
+import { fetchBulletin as fetchGrandvalira, parsePage as parseGrandvalira } from './grandvalira-resorts.js';
 import { countOpen, decode } from './http.js';
 import { madridToIso } from './madrid-time.js';
 import { trim } from './open-piste.js';
@@ -202,5 +203,60 @@ describe('Valdesquí', () => {
     expect(parseValdesqui(page.replace('9:15 am', '11:00 pm')).lifts_updated_at).toBe('2026-02-10T22:00:00.000Z');
     expect(parseValdesqui(page.replace('9:15 am', '3:05 p. m.')).lifts_updated_at).toBe('2026-02-10T14:05:00.000Z');
     expect(() => parseValdesqui('<html></html>')).toThrow();
+  });
+});
+
+const badge = (name, label, { beginners = false } = {}) => `
+  <div class="badge badge--bg-color-red">
+    <span class="badge__label">${name}</span>
+    ${beginners ? '<span class="badge__debutant has-tooltip" aria-label="Zona de debutantes"><svg><path d="M0 0"/></svg> </span>' : ''}
+    <span class="badge__icon has-tooltip" role="img" aria-label="${label}"><svg><use href="#i"/></svg> </span>
+  </div>`;
+
+describe('Grandvalira Resorts', () => {
+  const page = `
+    <span class="board-panel__subtitle">Última actualización: Lun, 14/12/2026 - 08:45</span>
+    ${badge('Pistas Verde', 'Pistas Verde')}
+    <a>Espesores de nieve</a><span class="label">Mín.</span> <span class="value">5 cm</span>
+    <span class="label">Máx.</span> <span class="value">30 cm</span>
+    <details class="board-details"><summary>${badge('Ordino Arcalís', 'Ordino Arcalís')}</summary>
+      ${badge('Creussans', 'Telesilla - Cerrado')}
+      ${badge('Els Vailets', 'Telesquí - Abierto', { beginners: true })}
+      ${badge('Jardí de Neu', 'Tapiz - Previsión de apertura')}
+      ${badge('L&#039;Hortell', 'Pista Azul - Parcialmente abierto')}
+      ${badge('La Coma', 'Pista Roja - Cerrado')}
+      ${badge('El Túnel', 'Pista Verde - En mantenimiento')}
+      ${badge('Rara', 'Pista Negra - Estado nuevo')}
+      ${badge('Kids Forest', 'Cerrado')}
+      ${badge('Snowpark', 'Zona especial - Abierto')}
+    </details>`;
+
+  test('reads lifts and pistes of the sectors, totals, snow and the time of the page', () => {
+    const bulletin = parseGrandvalira(page);
+    expect(bulletin.lifts_updated_at).toBe('2026-12-14T07:45:00.000Z');
+    expect(bulletin.lifts).toEqual([
+      { name: 'Creussans', status: 'closed' },
+      { name: 'Els Vailets', status: 'open' },
+      { name: 'Jardí de Neu', status: 'scheduled' },
+    ]);
+    expect(bulletin.pistes).toEqual([
+      { name: "L'Hortell", status: 'open', activity_type: 'downhill' },
+      { name: 'La Coma', status: 'closed', activity_type: 'downhill' },
+      { name: 'El Túnel', status: 'closed', activity_type: 'downhill' },
+    ]);
+    expect(bulletin.weather).toEqual({
+      pistes_open: 1,
+      pistes_total: 3,
+      lifts_open: 1,
+      lifts_total: 3,
+      base_snow_depth_cm: 5,
+      summit_snow_depth_cm: 30,
+    });
+  });
+
+  test('refuses a page without sectors or lists, and a bulletin without its address', async () => {
+    expect(() => parseGrandvalira('<html></html>')).toThrow();
+    expect(() => parseGrandvalira(`<details>${badge('Creussans', 'Telesilla - Cerrado')}</details>`)).toThrow(/pistas/);
+    await expect(fetchGrandvalira({ slug: 'x' })).rejects.toThrow(/dirección/);
   });
 });

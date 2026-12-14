@@ -1,7 +1,7 @@
 // The Aramón resorts (Formigal-Panticosa, Cerler, Valdelinares, Javalambre) publish their snow
 // report as a web page, one per resort and all with the same markup. It is read from that markup
 // and converted to the bulletin format of open-piste.
-import { countOpen, fetchText } from './http.js';
+import { countOpen, decodeEntities, fetchText } from './http.js';
 import { madridToIso } from './madrid-time.js';
 
 const pageUrl = (slug) => `https://www.aramon.com/${encodeURIComponent(slug)}/partes/parteNieve`;
@@ -33,7 +33,7 @@ export function parsePage(html) {
   const end = html.indexOf(EXTRAS_START);
   const rows = [...(end < 0 ? html : html.slice(0, end)).matchAll(ROW)].map(([, label, name, state]) => ({
     isPiste: label === PISTE_LABEL,
-    name: name.trim(),
+    name: decodeEntities(name),
     status: STATUS[state],
   }));
   // A closed resort publishes the page with no lists at all.

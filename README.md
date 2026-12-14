@@ -1,6 +1,6 @@
 # Traza
 
-Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo sobre el relieve real. Una sola aplicación para todas las estaciones; hoy incluye **Les 3 Vallées**, **Baqueira Beret**, **Formigal-Panticosa**, **Cerler**, **Sierra Nevada**, **Valdesquí**, **Valdelinares** y **Javalambre**. Es una web estática: el mapa no necesita servidor ni base de datos. La función opcional «Amigos» usa Firebase (plan gratuito).
+Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo sobre el relieve real. Una sola aplicación para todas las estaciones; hoy incluye **Les 3 Vallées**, **Baqueira Beret**, **Grandvalira**, **Pal Arinsal**, **Ordino Arcalís**, **Formigal-Panticosa**, **Cerler**, **Sierra Nevada**, **Valdesquí**, **Valdelinares** y **Javalambre**. Es una web estática: el mapa no necesita servidor ni base de datos. La función opcional «Amigos» usa Firebase (plan gratuito).
 
 El nombre de la app se cambia en `APP_NAME` (`src/resorts/index.js`), `index.html` y `package.json`.
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inicio; cada estación se abre con `?estacion=<id>` (`3-vallees`, `baqueira`, `formigal-panticosa`, `cerler`, `sierra-nevada`, `valdesqui`, `valdelinares`, `javalambre`).
+Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inicio; cada estación se abre con `?estacion=<id>` (`3-vallees`, `baqueira`, `grandvalira`, `pal-arinsal`, `ordino-arcalis`, `formigal-panticosa`, `cerler`, `sierra-nevada`, `valdesqui`, `valdelinares`, `javalambre`).
 
 ## Cómo está organizado
 
@@ -24,7 +24,7 @@ Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inici
 | Lista de estaciones y nombre de la app | `src/resorts/index.js` |
 | Datos de cada estación (relieve, ortofoto, `map.json`) | `public/data/<id>/` |
 | Webcams de cada estación | `scripts/webcams/<id>.json` |
-| Descarga de relieve y ortofoto por proveedor | `scripts/sources/ign-es/`, `scripts/sources/ign-fr/` |
+| Descarga de relieve y ortofoto por proveedor | `scripts/sources/ign-es/`, `scripts/sources/ign-fr/`, `scripts/sources/andorra/` |
 
 ### Añadir una estación
 
@@ -153,6 +153,7 @@ Al abrirse un mapa, la web consulta dos servicios gratuitos, sin claves:
 - **Estado de pistas y remontes y nieve**: cada parte de `liveResorts` nombra su fuente (`source`), y cada fuente tiene un lector en `scripts/live/` que lo deja en el mismo formato:
   - `open-piste` (por defecto): los partes de Lumiplan, unas 4 veces al día. Les 3 Vallées.
   - `aramon`: la página del parte de nieve de aramon.com. Formigal-Panticosa, Cerler, Valdelinares y Javalambre. Con la estación cerrada la página no trae lista de pistas, y la app muestra que no hay parte.
+  - `grandvalira-resorts`: la página de estado de pistas de grandvalira.com, palarinsal.com y ordinoarcalis.com (misma plataforma); la dirección va en el `url` del parte. Grandvalira, Pal Arinsal y Ordino Arcalís.
   - `sierra-nevada`: el parte que lee la propia web de sierranevada.es.
   - `valdesqui`: la página «Valdesquí hoy» de valdesqui.es.
 
@@ -162,8 +163,9 @@ Ninguna de estas fuentes responde a un navegador desde otra web, así que los pa
 
 ## Fuentes de datos
 
-- Relieve y ortofoto de Baqueira Beret (MDT05, PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0 (scne.es).
+- Relieve y ortofoto de las estaciones españolas (MDT05, PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0 (scne.es).
 - Relieve y ortofoto de Les 3 Vallées (RGE ALTI): © IGN France, Licence Ouverte.
+- Estaciones de Andorra: relieve del IGN España (MDT05, CC BY 4.0) y ortofoto 2025 © Govern d'Andorra (IDE Andorra, sig.govern.ad). El aviso legal de cartografia.ad solo permite el uso privado y personal de sus contenidos: publicar esas imágenes necesita su consentimiento. Fuera de la frontera la ortofoto queda en blanco.
 - Pistas, remontes y sitios para comer: © colaboradores de OpenStreetMap, licencia ODbL.
 - Webcams: enlaces e imágenes de las estaciones y sus proveedores.
 - Tiempo: [Open-Meteo](https://open-meteo.com/), CC BY 4.0, uso no comercial.
