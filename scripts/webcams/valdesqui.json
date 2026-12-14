@@ -1,0 +1,7 @@
+[
+  {"name":"Base de la estación","ele":1860,"lon":-3.9705,"lat":40.8035,"page":"https://valdesqui.es/valdesqui-hoy/","image":"https://valdesqui.es/~cam/cota1800new.jpg"},
+  {"name":"Bola del Mundo","ele":2260,"lon":-3.9795,"lat":40.785,"page":"https://valdesqui.es/valdesqui-hoy/","image":"https://valdesqui.es/~cam/bolanew.jpg"},
+  {"name":"Pradera","ele":2100,"lon":-3.968,"lat":40.795,"page":"https://valdesqui.es/valdesqui-hoy/","image":"https://valdesqui.es/~cam/valdemartinnew.jpg"},
+  {"name":"Estadio","ele":1950,"lon":-3.9725,"lat":40.7995,"page":"https://valdesqui.es/valdesqui-hoy/","image":"https://valdesqui.es/~cam/estadiumnew.jpg"},
+  {"name":"Collado","ele":2000,"lon":-3.967,"lat":40.801,"page":"https://valdesqui.es/valdesqui-hoy/","image":"https://valdesqui.es/~cam/colladonew.jpg"}
+]

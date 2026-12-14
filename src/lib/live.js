@@ -19,17 +19,30 @@ const LABELS = {
   hold: ['En espera', 'En espera'],
   closed: ['Cerrada', 'Cerrado'],
 };
-const LIFT_WORDS = /^(funitel|telecabine|telepherique|telesiege|teleski|tapis|tc|tsd|ts|tk|tph)( (de la|des|du|de|d))? /;
+// Words that say what kind of lift it is, in French and Spanish, with the abbreviations of the bulletins.
+const LIFT_WORDS =
+  /^(funitel|telecabine|telepherique|telesiege|teleski|tapis|telecabina|telesilla|telesqui|telecuerda|alfombra( doble| magica)?|cinta|tc|tsd|ts|tk|tq|tph)( (de la|des|du|de|d))? /;
+// Articles and prepositions that one source writes and another drops: "Cuesta de las Artesillas".
+const FILLER_WORDS = new Set(['a', 'de', 'del', 'el', 'la', 'las', 'los']);
+const ROMAN = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8' };
+
+/** "cuesta de las artesillas ii" → "cuesta artesillas 2". The first word is never a numeral. */
+function essentialWords(plain) {
+  // A last word is never filler: "Loze A" and "Loze" are two lifts.
+  const all = plain.split(' ');
+  const words = all.filter((word, index) => index === all.length - 1 || !FILLER_WORDS.has(word));
+  return words.map((word, index) => (index > 0 ? (ROMAN[word] ?? word) : word)).join(' ');
+}
 
 /** Comparable form of a piste or lift name: "Tapis des Marmottons." → "marmottons". */
 export function liveName(name) {
   const plain = String(name)
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-  return plain.replace(/\bboulevard\b/g, 'bd').replace(LIFT_WORDS, '');
+  return essentialWords(plain.replace(/\bboulevard\b/g, 'bd').replace(LIFT_WORDS, ''));
 }
 
 /** @param {string} status @param {string} kind 'piste' | 'lift' */

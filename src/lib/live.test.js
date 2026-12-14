@@ -49,6 +49,19 @@ describe('live status', () => {
     expect(liveName('Funitel')).toBe('funitel');
   });
 
+  test('reads Spanish names the way the resort bulletins write them', () => {
+    expect(liveName('Telesilla Veleta')).toBe(liveName('Ts. Veleta'));
+    expect(liveName('Telesquí El Puente II')).toBe(liveName('Tq. Puente II'));
+    expect(liveName('Alfombra Doble Dauro 2')).toBe(liveName('Alfombra Dauro II'));
+    expect(liveName('Cuesta de las Artesillas')).toBe(liveName('Cuesta Artesillas'));
+    expect(liveName('La Solana')).toBe('solana');
+    expect(liveName('Principiantes 4')).toBe(liveName('Principiantes IV'));
+    expect(liveName('V')).toBe('v');
+    expect(liveName('La')).toBe('la');
+    expect(liveName('Loze A')).not.toBe(liveName('Loze'));
+    expect(liveName('Vuelta a Zahareña')).toBe(liveName('Vuelta Zahareña'));
+  });
+
   test('matches by name inside the zones of the bulletin only', () => {
     const statuses = matchStatuses(bulletins, data);
     expect(statuses['piste:0']).toEqual({ status: 'open', opens: '09:05', closes: '16:20' });

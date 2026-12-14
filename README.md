@@ -1,6 +1,6 @@
 # Traza
 
-Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo sobre el relieve real. Una sola aplicación para todas las estaciones; hoy incluye **Les 3 Vallées** y **Baqueira Beret**. Es una web estática: el mapa no necesita servidor ni base de datos. La función opcional «Amigos» usa Firebase (plan gratuito).
+Mapas 3D no oficiales de estaciones de esquí: pistas, remontes, sitios para comer, webcams, tiempo y estado en vivo sobre el relieve real. Una sola aplicación para todas las estaciones; hoy incluye **Les 3 Vallées**, **Baqueira Beret**, **Formigal-Panticosa**, **Cerler**, **Sierra Nevada**, **Valdesquí**, **Valdelinares** y **Javalambre**. Es una web estática: el mapa no necesita servidor ni base de datos. La función opcional «Amigos» usa Firebase (plan gratuito).
 
 El nombre de la app se cambia en `APP_NAME` (`src/resorts/index.js`), `index.html` y `package.json`.
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inicio; cada estación se abre con `?estacion=<id>` (`3-vallees`, `baqueira`).
+Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inicio; cada estación se abre con `?estacion=<id>` (`3-vallees`, `baqueira`, `formigal-panticosa`, `cerler`, `sierra-nevada`, `valdesqui`, `valdelinares`, `javalambre`).
 
 ## Cómo está organizado
 
@@ -28,7 +28,7 @@ Se abre en `http://localhost:5185`. Sin parámetros muestra la pantalla de inici
 
 ### Añadir una estación
 
-1. Crea `src/resorts/<id>.js` copiando una existente: zona del mapa, pueblos, sectores (`zoneOf`, `isInDomain`, `zoneOrder`), vista de inicio, puntos de tiempo y, si open-piste la cubre, sus partes (`liveResorts`).
+1. Crea `src/resorts/<id>.js` copiando una existente: zona del mapa, pueblos, sectores (`zoneOf`, `isInDomain`, `zoneOrder`), vista de inicio, puntos de tiempo y, si hay de dónde leerlo, su parte de pistas (`liveResorts`, con la `source` que lo lee: ver «Datos en vivo»).
 2. Añádela a `RESORTS` en `src/resorts/index.js`.
 3. Crea `scripts/webcams/<id>.json` (puede ser `[]`).
 4. Lanza `npm run data -- <id>`.
@@ -90,7 +90,7 @@ Una cuenta puede estar en **varios grupos** (por ejemplo, uno por viaje). Solo u
 
 Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se recorta y reduce en el propio móvil a 128 px y se guarda en la base de datos (unos 3–8 KB): el plan gratuito de Firebase no incluye almacenamiento de archivos.
 
-«Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en las dos. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
+«Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en todas. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
 
 El **punto de quedada** del grupo (`meetingPoint` en el fichero de la estación; en Baqueira, el Moët Winter Lounge) se destaca siempre en el mapa y en el panel, que indica quién está allí.
 
@@ -150,9 +150,15 @@ La lista de cada estación está en `scripts/webcams/<id>.json`. Para añadir o 
 Al abrirse un mapa, la web consulta dos servicios gratuitos, sin claves:
 
 - **Tiempo**: Open-Meteo, para los puntos `weatherSites` de la estación. Se pide desde el navegador.
-- **Estado de pistas y remontes, nieve y aludes**: open-piste, que publica los partes de Lumiplan unas 4 veces al día. Los partes se casan con el mapa por nombre (`liveResorts` de la estación); lo que no casa queda sin estado, nunca como cerrado. Hoy cubre Les 3 Vallées; no cubre Baqueira Beret.
+- **Estado de pistas y remontes y nieve**: cada parte de `liveResorts` nombra su fuente (`source`), y cada fuente tiene un lector en `scripts/live/` que lo deja en el mismo formato:
+  - `open-piste` (por defecto): los partes de Lumiplan, unas 4 veces al día. Les 3 Vallées.
+  - `aramon`: la página del parte de nieve de aramon.com. Formigal-Panticosa, Cerler, Valdelinares y Javalambre. Con la estación cerrada la página no trae lista de pistas, y la app muestra que no hay parte.
+  - `sierra-nevada`: el parte que lee la propia web de sierranevada.es.
+  - `valdesqui`: la página «Valdesquí hoy» de valdesqui.es.
 
-open-piste solo responde a navegadores en local, así que en la web publicada los partes los descarga GitHub Actions (`npm run data:live`, cada hora de día) y se sirven como `data/<id>/live.json`; en local se consulta el servicio directamente. La app se refresca cada 10 minutos. Si un servicio no responde, el mapa sigue funcionando sin ese dato. No hay fuente gratuita de colas en remontes: la ficha de cada remonte enlaza la webcam más cercana.
+  Los partes se casan con el mapa por nombre; lo que no casa queda sin estado, nunca como cerrado. Baqueira Beret no tiene parte. Si una estación cambia su web, su lector deja de encontrar las listas y esa estación se queda sin parte hasta que se adapte; las demás no se ven afectadas.
+
+Ninguna de estas fuentes responde a un navegador desde otra web, así que los partes los descarga GitHub Actions (`npm run data:live`, cada hora de día) y se sirven como `data/<id>/live.json`; en local, lanza `npm run data:live` para tenerlos (open-piste, además, se consulta directamente). La app se refresca cada 10 minutos. Si un servicio no responde, el mapa sigue funcionando sin ese dato. No hay fuente gratuita de colas en remontes: la ficha de cada remonte enlaza la webcam más cercana.
 
 ## Fuentes de datos
 

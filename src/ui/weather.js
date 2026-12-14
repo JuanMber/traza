@@ -66,9 +66,9 @@ const note = (text) => el('p', { className: 'weather__note', text });
 /**
  * @param {HTMLElement} root
  * @param {ReturnType<import('../store.js').createStore>} store
- * @param {{onClose: () => void, hasBulletins: boolean}} options
+ * @param {{onClose: () => void, hasBulletins: boolean, liveNote?: string}} options `liveNote` says where the piste status comes from
  */
-export function createWeatherPanel(root, store, { onClose, hasBulletins }) {
+export function createWeatherPanel(root, store, { onClose, hasBulletins, liveNote }) {
   const updated = el('p', { className: 'sheet__sub' });
   const body = el('div', { className: 'sheet__scroll weather__body' });
   root.append(
@@ -92,9 +92,7 @@ export function createWeatherPanel(root, store, { onClose, hasBulletins }) {
         !weather && note(waiting ?? 'La previsión del tiempo no está disponible ahora mismo.'),
         el('p', {
           className: 'weather__sources',
-          text: hasBulletins
-            ? 'Tiempo: Open-Meteo. Estado de pistas: open-piste (CC BY 4.0), a partir de los partes de Lumiplan; se actualiza unas 4 veces al día. Orientativo: confirma siempre en la estación.'
-            : 'Tiempo: Open-Meteo. Orientativo: confirma siempre en la estación.',
+          text: `Tiempo: Open-Meteo. ${liveNote ? `${liveNote} ` : ''}Orientativo: confirma siempre en la estación.`,
         }),
       ].filter(Boolean),
     );

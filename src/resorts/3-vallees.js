@@ -72,6 +72,8 @@ export default {
    * Resort bulletins (open-piste slugs) and the map zones each one covers.
    * `counted: false` keeps a bulletin out of the totals when another one already includes it.
    */
+  liveCredit: 'Estado: open-piste (CC BY 4.0)',
+  liveNote: 'Estado de pistas: open-piste (CC BY 4.0), a partir de los partes de Lumiplan; se actualiza unas 4 veces al día.',
   liveResorts: [
     { slug: 'val-thorens', zones: ['Val Thorens', 'Orelle'], counted: true },
     { slug: 'orelle', zones: ['Orelle', 'Val Thorens'], counted: false },

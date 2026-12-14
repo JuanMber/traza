@@ -161,7 +161,7 @@ function meetingPin(meeting, onClick) {
 }
 
 function renderCredits({ meta, resort }) {
-  const live = resort.liveResorts.length > 0 ? ' · Estado: open-piste (CC BY 4.0)' : '';
+  const live = resort.liveCredit ? ` · ${resort.liveCredit}` : '';
   $('credits').replaceChildren(
     el('span', { text: `${APP_NAME} · mapa orientativo · datos del ${meta.generated} · ` }),
     el('span', { text: `${resort.terrainCredit} · Trazados © colaboradores de OpenStreetMap · ` }),
@@ -320,6 +320,7 @@ async function start(resort) {
   createWeatherPanel($('weather'), store, {
     onClose: () => store.set({ sheet: 'none' }),
     hasBulletins: resort.liveResorts.length > 0,
+    liveNote: resort.liveNote,
   });
 
   const applyLayers = (state) =>

@@ -68,30 +68,65 @@ async function fetchStrip(grid, rowStart, rowCount) {
   return strip.values;
 }
 
+/**
+ * The service marks the cells it has no data for (beyond the border, the last row of some
+ * requests) either with its no-data value or with exactly 0 m, which no mountain map contains.
+ */
+const hasData = (height) => Number.isFinite(height) && height >= MIN_VALID_M && height !== 0;
+
+/**
+ * Fills the cells without data (NaN) with the height of the nearest cell that has it, spreading
+ * outwards one cell at a time. The IGN grid ends at the border, so a map that reaches France
+ * would otherwise drop to sea level there.
+ * @param {Float32Array} values row-major heights; not modified
+ * @returns {{ values: Float32Array, filled: number }}
+ */
+export function fillMissing(values, cols, rows) {
+  const out = Float32Array.from(values);
+  let frontier = [];
+  for (let i = 0; i < out.length; i++) if (!Number.isNaN(out[i])) frontier.push(i);
+  if (frontier.length === 0) throw new Error('DEM without any valid sample');
+  const filled = out.length - frontier.length;
+  while (frontier.length > 0) {
+    const next = [];
+    for (const index of frontier) {
+      const col = index % cols;
+      const row = (index - col) / cols;
+      const neighbours = [
+        col > 0 ? index - 1 : -1,
+        col < cols - 1 ? index + 1 : -1,
+        row > 0 ? index - cols : -1,
+        row < rows - 1 ? index + cols : -1,
+      ];
+      for (const neighbour of neighbours) {
+        if (neighbour < 0 || !Number.isNaN(out[neighbour])) continue;
+        out[neighbour] = out[index];
+        next.push(neighbour);
+      }
+    }
+    frontier = next;
+  }
+  return { values: out, filled };
+}
+
 export async function main() {
   const grid = chunkGrid();
-  const out = new Uint16Array(grid.cols * grid.rows);
-  let min = Infinity;
-  let max = -Infinity;
-  let invalid = 0;
+  const raw = new Float32Array(grid.cols * grid.rows);
   for (let row = 0; row < grid.rows; row += STRIP_ROWS) {
     const count = Math.min(STRIP_ROWS, grid.rows - row);
     const strip = await fetchStrip(grid, row, count);
     for (let i = 0; i < strip.length; i++) {
-      let h = strip[i];
-      if (!Number.isFinite(h) || h < MIN_VALID_M) {
-        invalid++;
-        h = 0;
-      }
-      min = Math.min(min, h);
-      max = Math.max(max, h);
-      out[row * grid.cols + i] = Math.round(Math.max(0, h) * DEM_UNITS_PER_METRE);
+      const h = strip[i];
+      raw[row * grid.cols + i] = hasData(h) ? h : Number.NaN;
     }
     console.log(`DEM rows ${row}-${row + count - 1} of ${grid.rows}`);
   }
-  if (invalid > 0) console.warn(`DEM: ${invalid} samples without data were set to 0 m`);
+  const { values, filled } = fillMissing(raw, grid.cols, grid.rows);
+  if (filled > 0) console.warn(`DEM: ${filled} samples without data took the height of their nearest neighbour`);
+  const out = Uint16Array.from(values, (h) => Math.round(Math.max(0, h) * DEM_UNITS_PER_METRE));
+  const min = values.reduce((low, h) => Math.min(low, h), Infinity);
+  const max = values.reduce((high, h) => Math.max(high, h), -Infinity);
   await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(path.join(DATA_DIR, 'dem.bin'), Buffer.from(out.buffer));
   console.log(`DEM ${grid.cols}x${grid.rows}, ${min.toFixed(0)}-${max.toFixed(0)} m`);
 }
-

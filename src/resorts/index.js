@@ -1,7 +1,13 @@
 // The resorts this app knows. Adding one means: a config file here, its webcams in
 // scripts/webcams/<id>.json and its data in public/data/<id>/ (npm run data -- <id>).
 import baqueira from './baqueira.js';
+import cerler from './cerler.js';
+import formigalPanticosa from './formigal-panticosa.js';
+import javalambre from './javalambre.js';
+import sierraNevada from './sierra-nevada.js';
 import troisVallees from './3-vallees.js';
+import valdelinares from './valdelinares.js';
+import valdesqui from './valdesqui.js';
 
 /** Name of the app, shown on the start screen and in the page title. */
 export const APP_NAME = 'Traza';
@@ -9,7 +15,7 @@ export const APP_NAME = 'Traza';
 /** Query parameter that carries the resort: ?estacion=baqueira */
 export const RESORT_PARAM = 'estacion';
 
-export const RESORTS = [troisVallees, baqueira];
+export const RESORTS = [troisVallees, baqueira, formigalPanticosa, cerler, sierraNevada, valdesqui, valdelinares, javalambre];
 const LEGACY_INVITE_RESORT = 'baqueira';
 
 /** @returns {object|null} the resort config, or null when the id is unknown */

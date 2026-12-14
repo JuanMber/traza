@@ -29,7 +29,12 @@ async function loadPublished(resorts, publishedUrl) {
  */
 async function loadBulletins(resorts, known, publishedUrl) {
   const results = await loadPublished(resorts, publishedUrl).catch(() =>
-    Promise.allSettled(resorts.map((resort) => fetchJson(BULLETIN_URL + resort.slug))),
+    // Only open-piste can be asked from here; the other sources exist just in the shipped file.
+    Promise.allSettled(
+      resorts.map((resort) =>
+        resort.source ? Promise.reject(new Error('sin parte publicado')) : fetchJson(BULLETIN_URL + resort.slug),
+      ),
+    ),
   );
   return resorts
     .map((resort, index) => {
@@ -41,7 +46,7 @@ async function loadBulletins(resorts, known, publishedUrl) {
 
 /**
  * @param {object} options
- * @param {Array<{slug: string, zones: string[], counted: boolean}>} options.resorts
+ * @param {Array<{slug: string, source?: string, zones: string[], counted: boolean}>} options.resorts
  * @param {object[]} options.sites weather points
  * @param {string} options.publishedUrl bulletins shipped with the site (live.json of the resort)
  * @param {(bulletins: object[]) => void} options.onBulletins latest known bulletins (may be empty)

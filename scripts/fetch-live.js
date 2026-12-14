@@ -1,37 +1,29 @@
-// Downloads the resort bulletins (open-piste) into public/data/<resort>/live.json.
-// The service only answers browsers on localhost, so the published site cannot call it directly:
-// the Pages workflow runs this on a schedule and ships the result with the site.
+// Downloads the resort bulletins into public/data/<resort>/live.json.
+// The sources do not answer browsers on other sites, so the published site cannot call them
+// directly: the Pages workflow runs this on a schedule and ships the result with the site.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { RESORTS } from '../src/resorts/index.js';
+import * as aramon from './live/aramon.js';
+import * as openPiste from './live/open-piste.js';
+import * as sierraNevada from './live/sierra-nevada.js';
+import * as valdesqui from './live/valdesqui.js';
 
-const BULLETIN_URL = 'https://open-piste.raed.dev/resorts/';
-const TIMEOUT_MS = 20000;
+/** Readers by the `source` of a bulletin in the resort file; open-piste when it names none. */
+const SOURCES = { 'open-piste': openPiste, aramon, 'sierra-nevada': sierraNevada, valdesqui };
+const DEFAULT_SOURCE = 'open-piste';
 
-const pick = (entry, fields) => Object.fromEntries(fields.map((field) => [field, entry?.[field] ?? null]));
-const ENTRY_FIELDS = ['name', 'status', 'opening_time', 'closing_time'];
-
-/** Keeps only what the app reads, so the file stays small. */
-function trim(detail) {
-  return {
-    lifts_updated_at: detail.lifts_updated_at ?? null,
-    weather: detail.weather ?? null,
-    lifts: (Array.isArray(detail.lifts) ? detail.lifts : []).map((lift) => pick(lift, ENTRY_FIELDS)),
-    pistes: (Array.isArray(detail.pistes) ? detail.pistes : []).map((piste) =>
-      pick(piste, [...ENTRY_FIELDS, 'activity_type']),
-    ),
-  };
-}
-
-async function fetchBulletin(slug) {
-  const response = await fetch(BULLETIN_URL + slug, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
-  return trim(await response.json());
+function fetchBulletin(bulletin) {
+  const source = SOURCES[bulletin.source ?? DEFAULT_SOURCE];
+  if (!source) return Promise.reject(new Error(`${bulletin.slug}: fuente de partes desconocida «${bulletin.source}»`));
+  return source.fetchBulletin(bulletin).catch((error) => {
+    throw new Error(`${bulletin.slug}: ${error.message}`);
+  });
 }
 
 /** Writes the bulletins of one resort; false when none could be downloaded. */
 async function fetchResort(resort) {
-  const results = await Promise.allSettled(resort.liveResorts.map((bulletin) => fetchBulletin(bulletin.slug)));
+  const results = await Promise.allSettled(resort.liveResorts.map(fetchBulletin));
   const loaded = resort.liveResorts
     .map((bulletin, index) => [bulletin.slug, results[index]])
     .filter(([, result]) => result.status === 'fulfilled');
