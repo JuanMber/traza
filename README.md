@@ -144,7 +144,7 @@ El APK se reparte adjunto a una *Release* del repositorio, con el nombre `traza.
 
 y se pega en **Settings → Secrets and variables → Actions → New repository secret**. Guarda además una copia de ese archivo fuera del ordenador: sin él no se puede volver a actualizar la app.
 
-La clave es la de pruebas de Android. Va firmado con la clave de pruebas del ordenador donde se compila (`~/.android/debug.keystore`), que es la registrada en Firebase.
+El APK va firmado con la clave de pruebas de Android del ordenador donde se compila (`~/.android/debug.keystore`), que es la registrada en Firebase.
 
 Para que se pueda entrar con Google desde la app hay que hacer dos cosas, una sola vez:
 
