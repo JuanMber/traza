@@ -54,7 +54,7 @@ jobs:
           printf '%s' "$KEYSTORE" | base64 --decode > ~/.android/debug.keystore
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24 # la que pide la CLI de Capacitor
           cache: npm
       - uses: actions/setup-java@v4
         with:
