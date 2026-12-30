@@ -12,7 +12,9 @@ import {
   visitUrl,
 } from '../lib/feedback.js';
 import { el } from './dom.js';
+import { unlockFriends } from './friends.js';
 
+const UNLOCK_TAPS = 5;
 const SEND_TIMEOUT_MS = 15000;
 const SOURCES = [
   'Relieve y ortofoto: IGN España (CC BY 4.0) e IGN France (Licence Ouverte).',
@@ -99,15 +101,51 @@ function feedbackForm({ appName, resortName }) {
   return form;
 }
 
+/** Installed version and a button to look for a newer one. Only inside the Android app. */
+function versionLine(updater, dialog) {
+  if (!updater) return null;
+  const status = el('p', { className: 'about__status', role: 'status' });
+  const button = el('button', {
+    className: 'about__update',
+    type: 'button',
+    text: 'Buscar actualizaciones',
+    onClick: async () => {
+      button.disabled = true;
+      status.textContent = 'Buscando…';
+      const message = await updater.check();
+      status.textContent = message ?? '';
+      button.disabled = false;
+      if (!message) dialog.close(); // the notice of the new version is behind it
+    },
+  });
+  const version = el('span', {});
+  updater.installed().then((name) => {
+    version.textContent = `Versión ${name}`;
+  });
+  return el('div', { className: 'about__version' }, [version, button, status]);
+}
+
+/** Friends is hidden from visitors: tapping the title five times brings it out on this device. */
+function hiddenDoor(title) {
+  let taps = 0;
+  title.addEventListener('click', () => {
+    taps += 1;
+    if (taps < UNLOCK_TAPS) return;
+    unlockFriends();
+    window.location.reload();
+  });
+  return title;
+}
+
 /**
  * Builds the dialog once and wires every [data-about] control to open it.
  * @param {HTMLDialogElement} dialog
- * @param {{appName: string, resortName: string|null}} context
+ * @param {{appName: string, resortName: string|null, updater?: object|null, appLink?: Node|null}} context
  */
 export function createAbout(dialog, context) {
   const parts = [
     el('div', { className: 'about__head' }, [
-      el('h2', { className: 'sheet__title', text: `Acerca de ${context.appName}` }),
+      hiddenDoor(el('h2', { className: 'sheet__title', text: `Acerca de ${context.appName}` })),
       el('button', { className: 'icon-button', type: 'button', 'aria-label': 'Cerrar', text: '×', onClick: () => dialog.close() }),
     ]),
     el('p', {
@@ -115,6 +153,8 @@ export function createAbout(dialog, context) {
       text: 'Mapas 3D no oficiales de estaciones de esquí, hechos con datos abiertos. Orientativos: confirma siempre en la estación y no los uses para decisiones de seguridad en montaña.',
     }),
     authorLine(),
+    versionLine(context.updater, dialog),
+    context.appLink,
     feedbackForm(context),
     goatcounterUrl(ANALYTICS.goatcounterCode) &&
       el('p', { className: 'about__small', text: 'La app cuenta las visitas con GoatCounter, sin cookies ni datos personales.' }),

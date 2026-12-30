@@ -8,6 +8,7 @@ import './styles/home.css';
 import './styles/about.css';
 import './styles/route.css';
 import './styles/day.css';
+import './styles/update.css';
 
 import { PUBLISHED_SITE } from './app-config.js';
 import { loadMapData, resortDataUrl } from './data.js';
@@ -31,7 +32,8 @@ import { createRoute } from './ui/route.js';
 import { createDay } from './ui/day.js';
 import { el } from './ui/dom.js';
 import { createAbout, startAnalytics } from './ui/about.js';
-import { renderHome } from './ui/home.js';
+import { androidLink, renderHome } from './ui/home.js';
+import { createUpdater } from './ui/update.js';
 import { bindSheetDrag } from './ui/sheet.js';
 import { createWeatherPanel, renderPulse } from './ui/weather.js';
 
@@ -268,7 +270,7 @@ function startLiveFeed(store, data) {
 async function start(resort) {
   document.body.dataset.screen = 'map';
   renderResortTexts(resort);
-  createAbout($('about'), { appName: APP_NAME, resortName: resort.name });
+  createAbout($('about'), aboutContext(resort.name));
   const { data, point: meeting } = findMeetingPoint(await loadMapData(resort), resort.meetingPoint);
   const first = initialState();
   const store = createStore({ ...first, selected: findFeature(data, first.selected) ? first.selected : null });
@@ -421,15 +423,19 @@ async function start(resort) {
   startLiveFeed(store, data);
 }
 
+const aboutContext = (resortName) => ({ appName: APP_NAME, resortName, updater, appLink: androidLink('about__app') });
+
 /** Start screen: choose a resort. Shown when the URL names none (or an unknown one). */
 function showHome() {
   document.body.dataset.screen = 'home';
   document.title = `${APP_NAME} · Mapas de esquí en 3D`;
   const notice = isUnknownResort(window.location.search) ? 'Ese enlace apunta a una estación que no está en la app. Elige una de la lista.' : null;
   renderHome($('home'), { appName: APP_NAME, resorts: RESORTS, notice });
-  createAbout($('about'), { appName: APP_NAME, resortName: null });
+  createAbout($('about'), aboutContext(null));
 }
 
+// The web is always up to date; the installed app has to be told.
+const updater = isNativeApp() ? createUpdater($('update')) : null;
 const resort = resortFromUrl(window.location.search);
 startAnalytics(resort);
 if (resort) {

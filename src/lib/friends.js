@@ -152,3 +152,9 @@ export function groupsOf(listed, active) {
   const codes = current ? [current, ...others] : others;
   return { active: current ?? codes[0] ?? null, codes };
 }
+
+/**
+ * Groups are by invitation, so visitors do not see the button. It appears with an invite link,
+ * on a device that has signed in before, or once unlocked by hand (ui/about.js).
+ */
+export const showsFriendsButton = ({ invite, usedBefore, unlocked }) => Boolean(invite || usedBefore || unlocked);

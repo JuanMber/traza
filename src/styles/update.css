@@ -1,0 +1,59 @@
+/* Notice of a new version, only inside the Android app. Sits over any screen. */
+.update {
+  position: fixed;
+  right: var(--edge);
+  bottom: calc(var(--tabbar-h) + var(--edge));
+  left: var(--edge);
+  z-index: 9;
+  display: grid;
+  gap: var(--space-2);
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  background: var(--surface-solid);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+
+.update__title,
+.update__text {
+  margin: 0;
+}
+
+.update__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.update__text {
+  color: var(--ink-soft);
+}
+
+.update__text[data-error='true'] {
+  color: var(--danger);
+}
+
+.update__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.update__button {
+  padding: 12px;
+  font-weight: 700;
+  background: var(--surface-sunk);
+  border: 0;
+  border-radius: var(--pill);
+}
+
+.update__button--main {
+  color: var(--surface-solid);
+  background: var(--accent);
+}
+
+.update__progress {
+  width: 100%;
+  accent-color: var(--accent);
+}

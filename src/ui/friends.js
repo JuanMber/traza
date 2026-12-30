@@ -13,6 +13,7 @@ import {
   readMembers,
   readPositions,
   shouldSend,
+  showsFriendsButton,
 } from '../lib/friends.js';
 import { describeLocation } from '../lib/location.js';
 import { RESORT_PARAM } from '../resorts/index.js';
@@ -22,6 +23,7 @@ import { renderFriendsSheet } from './friends-sheet.js';
 
 const USED_KEY = 'amigos'; // this device has signed in before: connect on start
 const SHARING_KEY = 'amigos-compartir'; // group the user was sharing with when the app closed
+const UNLOCKED_KEY = 'amigos-visible'; // the button was brought out by hand on this device
 const TICK_MS = 30 * 1000;
 const FRESH_MS = 15 * 60 * 1000;
 const COPIED_MS = 2500;
@@ -44,6 +46,9 @@ const storage = {
     }
   },
 };
+
+/** Shows the Friends button on this device from the next load. */
+export const unlockFriends = () => storage.set(UNLOCKED_KEY, '1');
 
 function errorText(error) {
   const code = error?.code ?? '';
@@ -465,7 +470,11 @@ export function createFriends({ root, button, config, data, store, view, invite,
     publishIfDue(store.get().me);
   }, TICK_MS);
 
-  button.hidden = false;
+  button.hidden = !showsFriendsButton({
+    invite,
+    usedBefore: storage.get(USED_KEY),
+    unlocked: storage.get(UNLOCKED_KEY),
+  });
   button.addEventListener('click', () => {
     update({ open: !state.open });
     if (state.open) onOpen();

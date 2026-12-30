@@ -1,7 +1,15 @@
 // Start screen: the list of resorts. Each card is a plain link, so it works without the map.
+import { ANDROID_APP } from '../app-config.js';
+import { offersAndroidApp } from '../lib/update.js';
+import { isNativeApp } from '../platform.js';
 import { resortHref } from '../resorts/index.js';
 import { authorLine } from './about.js';
 import { el } from './dom.js';
+
+/** Direct download of the latest APK, where it can be used. Null elsewhere. */
+export const androidLink = (className) =>
+  offersAndroidApp({ isNative: isNativeApp(), userAgent: navigator.userAgent }) &&
+  el('a', { className, href: ANDROID_APP.downloadUrl, text: 'Descargar para Android' });
 
 function resortCard(resort) {
   return el('li', {}, [
@@ -29,6 +37,7 @@ export function renderHome(root, { appName, resorts, notice = null }) {
         text: 'Pistas, remontes, sitios para comer, webcams, tiempo y sombras a cualquier hora sobre el relieve real. Elige estación.',
       }),
     ]),
+    androidLink('home__app'),
     notice && el('p', { className: 'home__notice', role: 'alert', text: notice }),
     el('ul', { className: 'home__list' }, resorts.map(resortCard)),
     el('footer', { className: 'home__foot' }, [

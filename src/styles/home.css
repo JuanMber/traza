@@ -1,5 +1,5 @@
 /* Start screen. Until the app knows which screen it is on, only the chooser may show. */
-body:not([data-screen='map']) > :not(#home, #about, script, noscript) {
+body:not([data-screen='map']) > :not(#home, #about, #update, script, noscript) {
   display: none;
 }
 
@@ -140,6 +140,21 @@ body[data-screen='map'] > #home {
 
 .home__about:hover {
   color: var(--surface-solid);
+  background: var(--ink);
+}
+
+/* Android app, offered in browsers */
+.home__app {
+  padding: 13px 24px;
+  font-weight: 800;
+  color: var(--surface-solid);
+  text-decoration: none;
+  background: var(--accent);
+  border-radius: var(--pill);
+  box-shadow: var(--shadow-key);
+}
+
+.home__app:hover {
   background: var(--ink);
 }
 

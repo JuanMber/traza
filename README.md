@@ -90,6 +90,8 @@ Una cuenta puede estar en **varios grupos** (por ejemplo, uno por viaje). Solo u
 
 Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se recorta y reduce en el propio móvil a 128 px y se guarda en la base de datos (unos 3–8 KB): el plan gratuito de Firebase no incluye almacenamiento de archivos.
 
+**El botón no lo ven los visitantes.** Aparece al abrir un enlace de invitación, en los dispositivos donde ya se ha entrado alguna vez y, en uno nuevo, al tocar cinco veces el título del cuadro «Acerca de». Es solo para no ofrecer algo que no se puede usar: la protección la dan las reglas de Firebase.
+
 «Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en todas. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
 
 El **punto de quedada** del grupo (`meetingPoint` en el fichero de la estación; en Baqueira, el Moët Winter Lounge) se destaca siempre en el mapa y en el panel, que indica quién está allí.
@@ -121,6 +123,7 @@ Lo que cambia dentro de la app (`isNativeApp()` en `src/platform.js`):
 - **GPS**: sigue funcionando con la pantalla bloqueada o la app en segundo plano (`src/ui/locator-native.js`). Android muestra un aviso fijo mientras está activo.
 - **Entrar con Google**: usa el selector de cuentas de Android en lugar de una ventana del navegador.
 - **Posición compartida**: se envía por la red del propio Android, que no se frena en segundo plano.
+- **Actualizaciones**: la app pregunta a GitHub por la última *Release* al abrirse y al volver a ella (como mucho cada media hora). Si es más nueva, ofrece «Instalar» o «Más tarde»; no descarga nada hasta que se acepta. También se puede buscar a mano en «Acerca de». El aviso está en `src/ui/update.js` y la descarga e instalación en `UpdaterPlugin.java`. Las versiones 1.2 y anteriores no lo traen: hay que instalar la 1.3.0 a mano una vez.
 - **Partes de pistas**: se leen de la web publicada (`PUBLISHED_SITE` en `src/app-config.js`).
 
 Para generarla hacen falta el JDK 21 y el SDK de Android (`ANDROID_HOME`):
@@ -131,7 +134,17 @@ Para generarla hacen falta el JDK 21 y el SDK de Android (`ANDROID_HOME`):
 | `npm run android:apk` | Lo anterior y genera el APK para repartir, `android/app/build/outputs/apk/release/app-release.apk` |
 | `npm run android:icons` | Vuelve a dibujar los iconos y la pantalla de arranque a partir de `public/logo.svg` |
 
-El APK se reparte adjunto a una *Release* del repositorio, con el nombre `traza.apk`: el enlace https://github.com/JuanMber/traza/releases/latest/download/traza.apk descarga siempre el último. Va firmado con la clave de pruebas del ordenador donde se compila (`~/.android/debug.keystore`), que es la registrada en Firebase.
+El APK se reparte adjunto a una *Release* del repositorio, con el nombre `traza.apk`: el enlace https://github.com/JuanMber/traza/releases/latest/download/traza.apk descarga siempre el último, y es el del botón «Descargar para Android» de la web.
+
+**Publicar una versión nueva**: sube `versionCode` y `versionName` (con tres cifras: `1.3.1`) en `android/app/build.gradle` y lleva el cambio a `main`. El flujo `.github/workflows/android.yml` compila, firma, comprueba el certificado y crea la *Release*; las apps instaladas avisan solas. Necesita, una sola vez, el secreto `TRAZA_KEYSTORE_BASE64` con la clave de firma. En PowerShell, en el ordenador donde se compilaba:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore")) | Set-Clipboard
+```
+
+y se pega en **Settings → Secrets and variables → Actions → New repository secret**. Guarda además una copia de ese archivo fuera del ordenador: sin él no se puede volver a actualizar la app.
+
+La clave es la de pruebas de Android. Va firmado con la clave de pruebas del ordenador donde se compila (`~/.android/debug.keystore`), que es la registrada en Firebase.
 
 Para que se pueda entrar con Google desde la app hay que hacer dos cosas, una sola vez:
 

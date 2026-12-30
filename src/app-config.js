@@ -17,3 +17,9 @@ export const PUBLISHED_SITE = 'https://juanmber.github.io/traza/';
 
 /** Visit counter. The code is the GoatCounter site name: 'traza' for traza.goatcounter.com. */
 export const ANALYTICS = { goatcounterCode: 'traza' };
+
+/** Android app: the APK of the latest release, and what GitHub says about it (asked by the app itself). */
+export const ANDROID_APP = {
+  downloadUrl: 'https://github.com/JuanMber/traza/releases/latest/download/traza.apk',
+  latestReleaseUrl: 'https://api.github.com/repos/JuanMber/traza/releases/latest',
+};

@@ -1,0 +1,82 @@
+name: App de Android
+
+# En main, publica una versión nueva cuando la de android/app/build.gradle aún no tiene Release.
+# En las demás ramas solo comprueba que compila.
+on:
+  push:
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'package-lock.json'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Certificado con el que están firmados todos los APK repartidos. Con otro, Android no deja actualizar.
+      CERTIFICATE: 6426e92e70a4f50ae48a51ad9f7cfc3a70de1440a0c6175d1b88010766846bd1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Decidir si toca publicar
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^ *versionName "\([0-9.]*\)"$/\1/p' android/app/build.gradle)
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::versionName debe tener la forma 1.3.0"; exit 1; }
+          publish=false
+          if [[ $GITHUB_REF == refs/heads/main ]] && ! gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            publish=true
+          fi
+          echo "Versión $version, publicar: $publish"
+          printf 'VERSION=%s\nPUBLISH=%s\n' "$version" "$publish" >> "$GITHUB_ENV"
+      - name: Preparar la clave de firma
+        if: env.PUBLISH == 'true'
+        env:
+          KEYSTORE: ${{ secrets.TRAZA_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          [[ -n $KEYSTORE ]] || { echo "::error::Falta el secreto TRAZA_KEYSTORE_BASE64 (ver README, «App de Android»)"; exit 1; }
+          umask 077
+          mkdir -p ~/.android
+          printf '%s' "$KEYSTORE" | base64 --decode > ~/.android/debug.keystore
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npx vite build && npx cap sync android
+      - name: Compilar
+        working-directory: android
+        run: bash ./gradlew assembleRelease --no-daemon
+      - name: Publicar
+        if: env.PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          cp android/app/build/outputs/apk/release/app-release.apk traza.apk
+          signer=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs traza.apk | grep -q "certificate SHA-256 digest: $CERTIFICATE" ||
+            { echo "::error::La clave no es la de los APK ya repartidos"; exit 1; }
+          gh release create "v$VERSION" traza.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --latest --title "Traza para Android $VERSION" --generate-notes
+      - name: Borrar la clave
+        if: always()
+        run: rm -f ~/.android/debug.keystore
