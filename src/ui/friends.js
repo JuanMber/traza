@@ -17,7 +17,7 @@ import {
 } from '../lib/friends.js';
 import { describeLocation } from '../lib/location.js';
 import { RESORT_PARAM } from '../resorts/index.js';
-import { isAtMeetingPoint } from '../lib/meeting.js';
+import { isAtMeetingPoint, readMeeting } from '../lib/meeting.js';
 import { avatarFromFile } from './avatar-picker.js';
 import { renderFriendsSheet } from './friends-sheet.js';
 
@@ -72,7 +72,7 @@ const isCancelled = (error) =>
   ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'SIGN_IN_CANCELED'].includes(error?.code);
 
 // State that changes on its own (positions, clock); everything else comes from the user.
-const DATA_KEYS = new Set(['members', 'positions', 'tick', 'roster', 'groupName']);
+const DATA_KEYS = new Set(['members', 'positions', 'tick', 'roster', 'groupName', 'groupMeeting', 'meeting']);
 
 /** What the group sees: the saved profile, or the Google name and photo by default. */
 function profileOf(saved, user) {
@@ -126,10 +126,10 @@ function rosterOf({ members, positions, user, meeting }, data, now) {
  * @param {object} options.store app store: reads `locating` and `me`, sets `locating`
  * @param {object} options.view needs setFriends and flyToPoint
  * @param {string|null} options.invite group code from an invitation link
- * @param {{name: string, x: number, z: number}|null} [options.meeting] the group's usual meeting place
+ * @param {object} options.meeting controller of the meeting point (ui/meeting.js)
  * @param {() => void} [options.onOpen] makes room for the sheet (each app closes its own panels)
  */
-export function createFriends({ root, button, config, data, store, view, invite, meeting = null, onOpen = () => {} }) {
+export function createFriends({ root, button, config, data, store, view, invite, meeting, onOpen = () => {} }) {
   let state = {
     open: false,
     phase: 'loading',
@@ -144,6 +144,7 @@ export function createFriends({ root, button, config, data, store, view, invite,
     editing: false,
     draft: null, // profile being edited
     groupName: null,
+    groupMeeting: null, // the group's meeting point in this resort
     renaming: false,
     sharing: false,
     paused: false,
@@ -151,7 +152,7 @@ export function createFriends({ root, button, config, data, store, view, invite,
     copied: false,
     error: null,
     invite,
-    meeting,
+    meeting: meeting.current(), // the point on the map: the group's or the user's own
   };
   let backend = null;
   let connecting = null;
@@ -163,7 +164,7 @@ export function createFriends({ root, button, config, data, store, view, invite,
 
   function update(patch) {
     state = { ...state, ...patch };
-    if ('members' in patch || 'positions' in patch || 'user' in patch || 'tick' in patch) {
+    if ('members' in patch || 'positions' in patch || 'user' in patch || 'tick' in patch || 'meeting' in patch) {
       state = { ...state, roster: rosterOf(state, data, Date.now()) };
       view.setFriends(state.roster.filter((m) => m.point).map((m) => ({ ...m, ...m.point })));
     }
@@ -175,6 +176,17 @@ export function createFriends({ root, button, config, data, store, view, invite,
     const onlyData = Object.keys(patch).every((key) => DATA_KEYS.has(key));
     const typing = state.editing || state.renaming;
     if (state.open && !(typing && onlyData)) renderFriendsSheet(root, state, handlers);
+  }
+
+  /** Tells the map which group is in use, its meeting point and how to change it. */
+  function syncMeeting() {
+    const code = state.group;
+    if (!code) return meeting.setGroup(null);
+    const save = (spot) =>
+      backend.setMeeting(code, data.resort.id, spot).catch((error) => {
+        throw new Error(errorText(error), { cause: error });
+      });
+    return meeting.setGroup({ name: state.groupName, spot: state.groupMeeting, save });
   }
 
   /** Runs an action against Firebase, showing its failure in the sheet. */
@@ -299,12 +311,21 @@ export function createFriends({ root, button, config, data, store, view, invite,
     stopWatching?.();
     purged.clear();
     stopWatching = backend.watchGroup(group, {
-      onName: (raw) => update({ groupName: cleanName(raw) }),
+      resortId: data.resort.id,
+      onName(raw) {
+        update({ groupName: cleanName(raw) });
+        syncMeeting();
+      },
+      onMeeting(raw) {
+        update({ groupMeeting: readMeeting(raw) });
+        syncMeeting();
+      },
       onMembers: (raw) => update({ members: readMembers(raw) }),
       onPositions,
       onError: (error) => update({ error: errorText(error) }),
     });
     update({ phase: 'inGroup', group, invite: state.invite === group ? null : state.invite });
+    syncMeeting();
     if (storage.get(SHARING_KEY) === group) startSharing();
   }
 
@@ -319,11 +340,13 @@ export function createFriends({ root, button, config, data, store, view, invite,
     update({
       group: null,
       groupName: null,
+      groupMeeting: null,
       renaming: false,
       members: [],
       positions: [],
       phase: state.user ? 'noGroup' : 'signedOut',
     });
+    syncMeeting();
     return unpublished;
   }
 
@@ -455,6 +478,8 @@ export function createFriends({ root, button, config, data, store, view, invite,
       if (isMobile()) update({ open: false });
     },
   };
+
+  meeting.subscribe((point) => update({ meeting: point }));
 
   store.subscribe((current, previous) => {
     if (!state.sharing) return;

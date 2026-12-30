@@ -19,7 +19,7 @@ import { buildLive, closedKeys } from './lib/live.js';
 import { SUN_SEASONS, formatClock, sunDirection } from './lib/sun.js';
 import { describeLocation, locationErrorText, locationText } from './lib/location.js';
 import { APP_NAME, RESORTS, RESORT_PARAM, isUnknownResort, resortFromUrl } from './resorts/index.js';
-import { findMeetingPoint } from './lib/meeting.js';
+import { spotOfFeature } from './lib/meeting.js';
 import { tabOfKind } from './ui/catalog.js';
 import { createLocator } from './ui/locator.js';
 import { createFriends } from './ui/friends.js';
@@ -27,7 +27,8 @@ import { friendsConfig } from './net/firebase-config.js';
 import { normalizeGroupCode } from './lib/friends.js';
 import { createView } from './scene/view.js';
 import { createPanel } from './ui/panel.js';
-import { createCard, createTooltip, findFeature } from './ui/card.js';
+import { createCard, createTooltip, featureTitle, findFeature } from './ui/card.js';
+import { createMeeting } from './ui/meeting.js';
 import { createRoute } from './ui/route.js';
 import { createDay } from './ui/day.js';
 import { el } from './ui/dom.js';
@@ -147,21 +148,6 @@ function renderSun(state, site) {
   $('sun-note').textContent = `${SUN_SEASONS[state.season].label} · ${height}`;
 }
 
-/** Pin of the group's usual meeting place: always on the map. */
-function meetingPin(meeting, onClick) {
-  return el(
-    'button',
-    { className: 'meeting-pin', type: 'button', title: `${meeting.name}: punto de quedada`, onClick },
-    [
-      el('span', { className: 'meeting-pin__badge', 'aria-hidden': 'true', text: '★' }),
-      el('span', { className: 'meeting-pin__text' }, [
-        el('span', { className: 'meeting-pin__name', text: meeting.name }),
-        el('span', { className: 'meeting-pin__note', text: 'Punto de quedada' }),
-      ]),
-    ],
-  );
-}
-
 function renderCredits({ meta, resort }) {
   const live = resort.liveCredit ? ` · ${resort.liveCredit}` : '';
   $('credits').replaceChildren(
@@ -271,7 +257,7 @@ async function start(resort) {
   document.body.dataset.screen = 'map';
   renderResortTexts(resort);
   createAbout($('about'), aboutContext(resort.name));
-  const { data, point: meeting } = findMeetingPoint(await loadMapData(resort), resort.meetingPoint);
+  const data = await loadMapData(resort);
   const first = initialState();
   const store = createStore({ ...first, selected: findFeature(data, first.selected) ? first.selected : null });
 
@@ -299,9 +285,15 @@ async function start(resort) {
       if (isMobile()) store.set({ sheet: 'none' }); // the card would sit behind an open sheet
     },
     onHover: (selection, x, y) => tooltip.show(selection, x, y),
+    onHold(spot, released) {
+      if (released) meeting.propose(spot);
+      else meeting.showDraft(spot);
+    },
     onError: (error) => showToast(error.message),
     getInsetLeft: () => (isMobile() ? 0 : $('panel').getBoundingClientRect().right),
   });
+
+  const meeting = createMeeting({ dialog: $('meeting'), data, view, onMessage: showToast });
 
   const panel = createPanel($('panel'), data, store, {
     onSelect: select,
@@ -316,6 +308,11 @@ async function start(resort) {
     onClose: () => store.set({ selected: null }),
     onFocus: () => view.flyToFeatures([keyOf(store.get().selected)]),
     onRoute: () => route.open(store.get().selected),
+    onMeet() {
+      const { selected } = store.get();
+      const feature = findFeature(data, selected);
+      meeting.propose(spotOfFeature(feature, selected.kind, data.heightmap), featureTitle(feature, selected.kind));
+    },
     onSelect: select,
   });
   const route = createRoute({ root: $('route'), data, store, view });
@@ -368,12 +365,6 @@ async function start(resort) {
     }
     renderChrome(state);
   });
-
-  if (meeting) {
-    // A meeting place that is a feature opens its card; a bare point just centres the map on it.
-    const open = () => (meeting.kind ? select({ kind: meeting.kind, id: meeting.id }) : view.flyToPoint(meeting.x, meeting.z));
-    view.addPin(meeting.x, meeting.z, meetingPin(meeting, open));
-  }
 
   // Friends: only where the resort enables it and a Firebase project is configured.
   // An invite link carries ?grupo=CODE.

@@ -12,9 +12,11 @@ const MARGIN_PX = 60;
 export function createPin(container, heightmap, { x, z, element }) {
   const position = new THREE.Vector3(x, heightmap.sample(x, z) + LIFT_M, z);
   const projected = new THREE.Vector3();
+  element.hidden = true; // until the next frame puts it in place
   container.append(element);
 
   return {
+    remove: () => element.remove(),
     update(camera, width, height) {
       projected.copy(position).project(camera);
       const px = (projected.x * 0.5 + 0.5) * width;

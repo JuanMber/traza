@@ -144,10 +144,10 @@ function queueLink(lift, cams, onSelect) {
 /**
  * @param {HTMLElement} root
  * @param {object} data
- * @param {{onClose: () => void, onFocus: () => void, onRoute: () => void,
+ * @param {{onClose: () => void, onFocus: () => void, onRoute: () => void, onMeet: () => void,
  *   onSelect: (selection: object) => void}} handlers
  */
-export function createCard(root, data, { onClose, onFocus, onRoute, onSelect }) {
+export function createCard(root, data, { onClose, onFocus, onRoute, onMeet, onSelect }) {
   /** @param {{kind: string, id: number}|null} selected @param {object|null} live */
   function render(selected, live = null) {
     const feature = findFeature(data, selected);
@@ -173,6 +173,9 @@ export function createCard(root, data, { onClose, onFocus, onRoute, onSelect }) 
       websiteLink(feature, presenter.linkText),
       el('div', { className: 'card__actions' }, [
         el('button', { className: 'card__focus card__focus--route', type: 'button', text: 'Cómo llegar', onClick: onRoute }),
+        // The position of a webcam is only approximate: no place to meet.
+        selected.kind !== 'cam' &&
+          el('button', { className: 'card__focus', type: 'button', text: 'Quedar aquí', onClick: onMeet }),
         el('button', { className: 'card__focus', type: 'button', text: 'Centrar', onClick: onFocus }),
       ]),
     ];

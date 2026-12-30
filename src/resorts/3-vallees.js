@@ -90,12 +90,6 @@ export default {
     { id: 'meribel', name: 'Méribel', lon: 6.566, lat: 45.397, ele: 1450 },
     { id: 'courchevel', name: 'Courchevel 1850', lon: 6.634, lat: 45.415, ele: 1850 },
   ],
-  /**
-   * The group's usual meeting place: the sun loungers of the Hôtel Marielle in Val Thorens,
-   * by the mini club. The map has no feature for it, so it is given by coordinates
-   * (30 m from the hotel of OpenStreetMap towards the piste below it; approximate).
-   */
-  meetingPoint: { name: 'Hamacas del Hotel Marielle', lon: 6.580105, lat: 45.295923 },
   // Groups are shared by every resort: only administrators create them (database.rules.json).
   features: { friends: true },
 };

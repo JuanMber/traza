@@ -94,7 +94,7 @@ Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se re
 
 «Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en todas. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
 
-El **punto de quedada** del grupo (`meetingPoint` en el fichero de la estación; en Baqueira, el Moët Winter Lounge) se destaca siempre en el mapa y en el panel, que indica quién está allí.
+El **punto de quedada** del grupo se ve en el mapa y en el panel, que indica quién está allí (ver «Punto de quedada»).
 
 Usa el proyecto de Firebase `mapas-esqui-3d` (plan Spark, gratuito). Para montarlo de cero:
 
@@ -107,6 +107,15 @@ Usa el proyecto de Firebase `mapas-esqui-3d` (plan Spark, gratuito). Para montar
 **Solo los administradores crean grupos**; los demás entran con un enlace de invitación. Los administradores se añaden a mano en la consola: **Realtime Database → Datos**, nodo `admins` con una entrada `<UID>: true` (el UID está en **Authentication → Usuarios**). La app no puede escribir en `admins`.
 
 Mientras `FIREBASE_CONFIG` sea `null`, el botón «Amigos» no aparece. El plan gratuito admite 100 conexiones simultáneas.
+
+## Punto de quedada
+
+Cada persona elige el suyo en cada estación; de entrada no hay ninguno. Se pone con «Quedar aquí» en la ficha de un sitio, una pista (su salida) o un remonte (su estación inferior), o manteniendo pulsado cualquier punto del mapa. Tocando la estrella se cambia el nombre o se quita.
+
+- **Personal**: se guarda solo en el dispositivo (`localStorage`, por estación) y no lo ve nadie más.
+- **Del grupo**: con un grupo de «Amigos» en uso, se puede guardar para todos. Queda en `groups/<código>/meeting/<estación>`, solo lo ven los miembros y cualquiera de ellos puede cambiarlo o quitarlo. Mientras se usa ese grupo, ocupa el lugar del personal: en el mapa nunca hay más de una estrella.
+
+El código está en `src/lib/meeting.js` y `src/ui/meeting.js`.
 
 ## Mi día
 

@@ -8,6 +8,7 @@
 //   users/{uid}/profile               chosen name and avatar ({name, photo?})
 //   groups/{code}/created             set once by whoever creates the group; lets people check a code
 //   groups/{code}/name                optional name any member can change
+//   groups/{code}/meeting/{resort}    optional meeting point any member can change ({name, lon, lat})
 //   groups/{code}/members/{uid}       copy of the profile; membership is what grants access
 //   groups/{code}/positions/{uid}     last position shared today
 import { CapacitorHttp } from '@capacitor/core';
@@ -209,11 +210,14 @@ export function createFriendsBackend(config) {
 
     /**
      * Listens to the group. Returns a function that stops listening.
-     * @param {{onName: Function, onMembers: Function, onPositions: Function, onError: Function}} handlers raw snapshots
+     * @param {{resortId: string, onName: Function, onMeeting: Function, onMembers: Function,
+     *   onPositions: Function, onError: Function}} handlers raw snapshots; the meeting point is the resort's
      */
-    watchGroup(code, { onName, onMembers, onPositions, onError }) {
+    watchGroup(code, { resortId, onName, onMeeting, onMembers, onPositions, onError }) {
       const stops = [
         onValue(at(`groups/${code}/name`), (snapshot) => onName(snapshot.val()), onError),
+        // Without permission (database rules from before meeting points) the group simply has none.
+        onValue(at(`groups/${code}/meeting/${resortId}`), (snapshot) => onMeeting(snapshot.val()), () => onMeeting(null)),
         onValue(at(`groups/${code}/members`), (snapshot) => onMembers(snapshot.val()), onError),
         onValue(at(`groups/${code}/positions`), (snapshot) => onPositions(snapshot.val()), onError),
       ];
@@ -237,6 +241,8 @@ export function createFriendsBackend(config) {
     },
     /** @param {string|null} name null removes it */
     setGroupName: (code, name) => (name ? set(at(`groups/${code}/name`), name) : remove(at(`groups/${code}/name`))),
+    /** @param {{name: string, lon: number, lat: number}|null} spot null removes it */
+    setMeeting: (code, resortId, spot) => set(at(`groups/${code}/meeting/${resortId}`), spot),
     unpublish: (code) => withdraw().then(() => remove(at(`groups/${code}/positions/${uid()}`))),
     /** Deletes someone's position from a previous day (allowed by the rules after 12 h). */
     purge: (code, otherUid) => remove(at(`groups/${code}/positions/${otherUid}`)),

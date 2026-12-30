@@ -6,6 +6,7 @@ import { createFeatures, makeMarkers, markerTexture } from './features.js';
 import { createLabels } from './labels.js';
 import { createAvatars } from './avatars.js';
 import { createPin } from './pin.js';
+import { groundHit } from '../lib/ground.js';
 
 const FOV = 38;
 const MIN_DISTANCE = 500;
@@ -15,6 +16,8 @@ const MIN_CAMERA_CLEARANCE_M = 80;
 const FLY_MS = 1100;
 const SEASON_MS = 700;
 const CLICK_SLOP_PX = 5;
+const HOLD_MS = 550;
+const HOLD_SLOP_PX = 10; // a finger is never perfectly still
 const USER_COLOR = '#2f7bff';
 const USER_MARKER_PX = 26;
 const USER_LIFT_M = 20;
@@ -26,33 +29,57 @@ const HOME_DISTANCE = 9500;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /**
- * Click (primary button, no drag) selects; mouse hover previews.
+ * Click (primary button, no drag) selects; mouse hover previews; holding still marks a spot.
  * @param {HTMLCanvasElement} canvas
- * @param {{pickAt: Function, onPick: Function, onHover: Function}} handlers
+ * @param {{pickAt: Function, groundAt: Function, onPick: Function, onHover: Function,
+ *   onHold: (spot: {x: number, z: number}|null, released: boolean) => void}} handlers
+ *   `onHold` hears the spot while it is held, then once more on release, or null if it was dropped
  */
-function bindPointer(canvas, { pickAt, onPick, onHover }) {
+function bindPointer(canvas, { pickAt, groundAt, onPick, onHover, onHold }) {
   let down = null;
+  let held = null; // spot under a long press
+  let holdTimer = 0;
   let hovering = false;
   let hoverQueued = false;
   const localPoint = (event) => {
     const rect = canvas.getBoundingClientRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
   };
+  const dropHold = () => {
+    clearTimeout(holdTimer);
+    if (held) onHold(null, false);
+    held = null;
+  };
+  const startHold = (point) => {
+    held = groundAt(...point);
+    if (held) onHold(held, false);
+  };
   canvas.addEventListener('pointerdown', (event) => {
-    // A second finger turns the gesture into a pinch, never a click.
-    const isClickStart = !down && event.button === 0;
+    dropHold();
+    // Only the first finger can click or hold: a second one turns the gesture into a pinch.
+    const isClickStart = event.isPrimary && event.button === 0;
     down = isClickStart ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    if (down) holdTimer = setTimeout(startHold, HOLD_MS, localPoint(event));
   });
   canvas.addEventListener('pointercancel', () => {
     down = null;
+    dropHold();
   });
   canvas.addEventListener('pointerup', (event) => {
     if (!down || down.id !== event.pointerId) return;
     const moved = Math.hypot(event.clientX - down.x, event.clientY - down.y);
     down = null;
+    clearTimeout(holdTimer);
+    if (held) {
+      const spot = held;
+      held = null;
+      onHold(spot, true);
+      return;
+    }
     if (moved <= CLICK_SLOP_PX) onPick(pickAt(...localPoint(event)));
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (down?.id === event.pointerId && Math.hypot(event.clientX - down.x, event.clientY - down.y) > HOLD_SLOP_PX) dropHold();
     if (event.pointerType !== 'mouse' || event.buttons !== 0) return;
     hovering = true;
     if (hoverQueued) return;
@@ -81,6 +108,7 @@ function bindPointer(canvas, { pickAt, onPick, onHover }) {
  * @param {object} options.data
  * @param {(selection: object|null) => void} options.onPick
  * @param {(selection: object|null, x: number, y: number) => void} options.onHover
+ * @param {(spot: {x: number, z: number}|null, released: boolean) => void} options.onHold long press on the ground
  * @param {(error: Error) => void} options.onError
  * @param {() => number} [options.getInsetLeft] width in px covered by UI on the left
  */
@@ -92,6 +120,7 @@ export function createView({
   data,
   onPick,
   onHover,
+  onHold,
   onError,
   getInsetLeft = () => 0,
 }) {
@@ -123,7 +152,7 @@ export function createView({
   const features = createFeatures(data);
   const labels = createLabels(labelLayer, data);
   const avatars = createAvatars(avatarLayer, heightmap);
-  const pins = [];
+  let pins = [];
   scene.add(terrain.object, features.object);
 
   const size = { width: 1, height: 1 };
@@ -217,10 +246,18 @@ export function createView({
       duration,
     });
 
+  const pointer = new THREE.Raycaster();
+  function groundAt(px, py) {
+    pointer.setFromCamera(new THREE.Vector2((px / size.width) * 2 - 1, 1 - (py / size.height) * 2), camera);
+    return groundHit(heightmap, pointer.ray.origin.toArray(), pointer.ray.direction.toArray());
+  }
+
   bindPointer(canvas, {
     pickAt: (x, y) => features.pick(x, y, camera, size.width, size.height),
+    groundAt,
     onPick,
     onHover,
+    onHold,
   });
   controls.addEventListener('start', () => stopTweens('camera'));
   // The view only draws on demand, so every camera change must ask for a frame.
@@ -248,10 +285,18 @@ export function createView({
       }
       invalidate();
     },
-    /** Adds an always-visible HTML pin at a point of the map. */
+    /**
+     * Adds an always-visible HTML pin at a point of the map.
+     * @returns {() => void} takes the pin away
+     */
     addPin(x, z, element) {
-      pins.push(createPin(pinLayer, heightmap, { x, z, element }));
+      const pin = createPin(pinLayer, heightmap, { x, z, element });
+      pins = [...pins, pin];
       invalidate();
+      return () => {
+        pins = pins.filter((other) => other !== pin);
+        pin.remove();
+      };
     },
     /** @param {object[]} friends see createAvatars().set */
     setFriends(friends) {

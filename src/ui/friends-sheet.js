@@ -258,7 +258,7 @@ function inGroupView(state, on) {
         el('span', { className: 'meeting-pin__badge', 'aria-hidden': 'true', text: '★' }),
         el('span', { className: 'row__text' }, [
           el('span', { className: 'row__name', text: state.meeting.name }),
-          el('span', { className: 'row__detail', text: 'Punto de quedada · ver en el mapa' }),
+          el('span', { className: 'row__detail', text: `${state.meeting.shared ? 'Punto de quedada del grupo' : 'Tu punto de quedada'} · ver en el mapa` }),
         ]),
       ]),
     others.length === 0

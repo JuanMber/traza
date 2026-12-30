@@ -4,6 +4,7 @@ import { addFix, breakTrack, dateKey, daySummary, emptyDay, restoreDay, toGpx } 
 import { isNativeApp } from '../platform.js';
 import { el } from './dom.js';
 import { shareTextFile } from './share-file.js';
+import { storage } from './storage.js';
 
 const SAVE_EVERY_MS = 15000;
 const HIDDEN_SAVE_EVERY_MS = 5000;
@@ -12,23 +13,6 @@ const HISTORY_DAYS = 60;
 
 const format = (value, digits = 0) =>
   value.toLocaleString('es-ES', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-
-const storage = {
-  read(key) {
-    try {
-      return JSON.parse(localStorage.getItem(key) ?? 'null');
-    } catch {
-      return null; // private mode or a damaged copy: start again
-    }
-  },
-  write(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // Private mode or no room left: the day lasts while the app stays open.
-    }
-  },
-};
 
 const summaryOf = ({ date, skiMetres, dropMetres, maxKmh }) => ({ date, skiMetres, dropMetres, maxKmh });
 

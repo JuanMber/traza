@@ -70,10 +70,5 @@ export default {
     { id: 'baciver', name: 'Baciver (Saumet)', lon: 0.9783, lat: 42.7097, ele: 2380 },
     { id: 'bonaigua', name: 'Bonaigua', lon: 0.9804, lat: 42.6636, ele: 2072 },
   ],
-  /**
-   * The group's usual meeting place, highlighted on the map and in "Amigos".
-   * OpenStreetMap spells it "Möet", so it is found by part of the name and shown as `name`.
-   */
-  meetingPoint: { kind: 'food', match: 'winter lounge', name: 'Moët Winter Lounge' },
   features: { friends: true },
 };

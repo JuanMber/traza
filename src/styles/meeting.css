@@ -1,4 +1,4 @@
-/* The group's meeting place: a champagne pin that stays on the map at every zoom. */
+/* The chosen meeting point: a champagne pin that stays on the map at every zoom. */
 .meeting-pin {
   position: absolute;
   top: 0;
@@ -69,6 +69,48 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   opacity: 0.75;
+}
+
+/* Under the finger while it is held: never in the way of the pointer. */
+.meeting-pin--draft {
+  padding: 4px;
+}
+
+.meeting-pin--draft .meeting-pin__badge {
+  pointer-events: none;
+}
+
+/* Dialog to name it, choose who sees it or take it away */
+.meeting .about__form {
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.meeting__audience {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.meeting__option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 40px;
+  font-weight: 600;
+}
+
+.meeting__option input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.meeting__more {
+  display: flex;
+  justify-content: space-between;
 }
 
 @media (prefers-reduced-motion: reduce) {
