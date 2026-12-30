@@ -81,11 +81,7 @@ export function createMeeting({ dialog, data, view, onMessage }) {
     refresh();
   }
 
-  /** Not waited for: without signal it shows at once and is sent later, if the app is still open. */
-  function saveForGroup(spot) {
-    if (!navigator.onLine) onMessage('Sin conexión: tu grupo lo verá cuando haya señal. No cierres la app hasta entonces.');
-    group.save(spot).catch((error) => onMessage(error.message));
-  }
+  const saveForGroup = (spot) => group.save(spot).catch((error) => onMessage(error.message));
 
   function save(spot, isForGroup) {
     if (isForGroup) return void saveForGroup(spot);

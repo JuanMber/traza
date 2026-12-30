@@ -1,6 +1,6 @@
 // "Acerca de" dialog: what the app is, who made it, where the data comes from, and the feedback form.
 // Also starts the visit counter. Author, form and counter only appear once set in app-config.js.
-import { ANALYTICS, AUTHOR, FEEDBACK } from '../app-config.js';
+import { ANALYTICS, AUTHOR, FEEDBACK, PRIVACY_URL } from '../app-config.js';
 import {
   FEEDBACK_ENDPOINT,
   MESSAGE_MAX,
@@ -12,9 +12,7 @@ import {
   visitUrl,
 } from '../lib/feedback.js';
 import { el } from './dom.js';
-import { unlockFriends } from './friends.js';
 
-const UNLOCK_TAPS = 5;
 const SEND_TIMEOUT_MS = 15000;
 const SOURCES = [
   'Relieve y ortofoto: IGN España (CC BY 4.0) e IGN France (Licence Ouverte).',
@@ -125,18 +123,6 @@ function versionLine(updater, dialog) {
   return el('div', { className: 'about__version' }, [version, button, status]);
 }
 
-/** Friends is hidden from visitors: tapping the title five times brings it out on this device. */
-function hiddenDoor(title) {
-  let taps = 0;
-  title.addEventListener('click', () => {
-    taps += 1;
-    if (taps < UNLOCK_TAPS) return;
-    unlockFriends();
-    window.location.reload();
-  });
-  return title;
-}
-
 /**
  * Builds the dialog once and wires every [data-about] control to open it.
  * @param {HTMLDialogElement} dialog
@@ -145,7 +131,7 @@ function hiddenDoor(title) {
 export function createAbout(dialog, context) {
   const parts = [
     el('div', { className: 'about__head' }, [
-      hiddenDoor(el('h2', { className: 'sheet__title', text: `Acerca de ${context.appName}` })),
+      el('h2', { className: 'sheet__title', text: `Acerca de ${context.appName}` }),
       el('button', { className: 'icon-button', type: 'button', 'aria-label': 'Cerrar', text: '×', onClick: () => dialog.close() }),
     ]),
     el('p', {
@@ -158,6 +144,9 @@ export function createAbout(dialog, context) {
     feedbackForm(context),
     goatcounterUrl(ANALYTICS.goatcounterCode) &&
       el('p', { className: 'about__small', text: 'La app cuenta las visitas con GoatCounter, sin cookies ni datos personales.' }),
+    el('p', { className: 'about__small' }, [
+      el('a', { href: PRIVACY_URL, target: '_blank', rel: 'noopener', text: 'Privacidad: qué guarda «Amigos» y cómo borrarlo' }),
+    ]),
     el('h3', { className: 'about__heading', text: 'Fuentes' }),
     el('ul', { className: 'about__sources' }, SOURCES.map((text) => el('li', { text }))),
   ];

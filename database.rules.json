@@ -6,6 +6,15 @@
         ".write": false
       }
     },
+    "creators": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$slot": {
+          ".write": "auth != null && auth.uid === $uid && $slot.matches(/^[1-3]$/) && (!data.exists() || (!root.child('groups').child(data.val()).child('members').exists() && !newData.parent().parent().parent().child('groups').child(data.val()).child('created').exists()))",
+          ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{8}$/) && newData.parent().parent().parent().child('groups').child(newData.val()).child('created').val() === now"
+        }
+      }
+    },
     "users": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -40,7 +49,7 @@
         ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{8}$/)",
         "created": {
           ".read": "auth != null",
-          ".write": "auth != null && !data.exists() && root.child('admins').child(auth.uid).val() === true",
+          ".write": "auth != null && ((!data.exists() && (root.child('admins').child(auth.uid).val() === true || (newData.parent().child('members').child(auth.uid).exists() && (newData.parent().parent().parent().child('creators').child(auth.uid).child('1').val() === $code || newData.parent().parent().parent().child('creators').child(auth.uid).child('2').val() === $code || newData.parent().parent().parent().child('creators').child(auth.uid).child('3').val() === $code)))) || (!newData.exists() && !root.child('groups').child($code).child('members').exists() && !newData.parent().child('members').exists() && (root.child('creators').child(auth.uid).child('1').val() === $code || root.child('creators').child(auth.uid).child('2').val() === $code || root.child('creators').child(auth.uid).child('3').val() === $code)))",
           ".validate": "newData.val() === now"
         },
         "name": {

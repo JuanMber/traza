@@ -1,6 +1,7 @@
 // DOM of the "Amigos" sheet, rebuilt from the controller's state on every change.
 import { colorOf, initials } from '../lib/friends.js';
 import { el } from './dom.js';
+import { PRIVACY_URL } from '../app-config.js';
 import { isNativeApp } from '../platform.js';
 
 // What stops the updates: a web page sleeps when hidden; the installed app only when it is closed.
@@ -24,11 +25,36 @@ const note = (text, className = 'friends__note') => el('p', { className, text })
 const action = (text, onClick, variant = 'primary', disabled = false) =>
   el('button', { className: `friends__button friends__button--${variant}`, type: 'button', text, onClick, disabled });
 
+const privacyLink = () =>
+  el('p', { className: 'friends__hint' }, [
+    el('span', { text: 'Tu posición solo la ve tu grupo, y solo si la compartes. ' }),
+    el('a', { href: PRIVACY_URL, target: '_blank', rel: 'noopener', text: 'Privacidad' }),
+  ]);
+
+/** Ways out, at the end of the sheet of anyone signed in. */
+const accountFoot = (state, on, first = null) =>
+  el('div', { className: 'friends__foot' }, [
+    first,
+    action('Cerrar sesión', on.signOut, 'link', state.busy),
+    action('Borrar mi cuenta', on.askDelete, 'link', state.busy),
+  ]);
+
+function deleteView(state, on) {
+  return [
+    note('Se borran tu nombre, tu foto y tu posición de todos tus grupos, y tu cuenta en esta app. No se puede deshacer. Los grupos que has creado siguen para los demás.'),
+    el('div', { className: 'friends__editor-actions' }, [
+      action('Cancelar', on.cancelDelete, 'ghost', state.busy),
+      action('Borrar mi cuenta', on.deleteAccount, 'primary', state.busy),
+    ]),
+  ];
+}
+
 function signedOutView(state, on) {
   return [
     note('Entra con tu cuenta de Google para ver a tu grupo en el mapa y compartir dónde estás.'),
     state.invite && note(`Te han invitado al grupo ${spacedCode(state.invite)}.`, 'friends__invite'),
     action('Entrar con Google', on.signIn, 'primary', state.busy),
+    privacyLink(),
   ];
 }
 
@@ -84,7 +110,7 @@ function groupsSection(state, on) {
         : 'Puedes estar en varios grupos y cambiar de uno a otro.',
       'friends__hint',
     ),
-    state.isAdmin && action('Crear otro grupo', on.create, 'ghost', state.busy),
+    action('Crear otro grupo', on.create, 'ghost', state.busy),
     joinForm(state, on),
   ]);
 }
@@ -94,12 +120,6 @@ function noGroupView(state, on) {
     return [
       note(`Te han invitado al grupo ${spacedCode(state.invite)}.`, 'friends__invite'),
       action('Unirme al grupo', () => on.join(state.invite), 'primary', state.busy),
-    ];
-  }
-  if (!state.isAdmin) {
-    return [
-      note('Los grupos son solo por invitación. Abre el enlace que te hayan pasado o escribe aquí su código.'),
-      joinForm(state, on),
     ];
   }
   return [
@@ -265,10 +285,7 @@ function inGroupView(state, on) {
       ? note('Aún no hay nadie más. Pulsa «Invitar» y envía el enlace.')
       : el('ul', { className: 'friends__list' }, others.map((member) => memberRow(member, on))),
     groupsSection(state, on),
-    el('div', { className: 'friends__foot' }, [
-      action('Salir de este grupo', on.leave, 'link', state.busy),
-      action('Cerrar sesión', on.signOut, 'link', state.busy),
-    ]),
+    accountFoot(state, on, action('Salir de este grupo', on.leave, 'link', state.busy)),
   ];
 }
 
@@ -281,6 +298,12 @@ const VIEWS = {
   inGroup: inGroupView,
 };
 
+function content(state, on, signedIn) {
+  if (signedIn && state.deleting) return deleteView(state, on);
+  if (signedIn && state.editing) return profileEditor(state, on);
+  return [signedIn && meRow(state, on), ...VIEWS[state.phase](state, on)];
+}
+
 /**
  * @param {HTMLElement} root
  * @param {object} state see createFriends
@@ -290,12 +313,9 @@ export function renderFriendsSheet(root, state, on) {
   const signedIn = SIGNED_IN.has(state.phase) && state.profile;
   const children = [
     header(state.phase === 'inGroup' && state.groupName ? state.groupName : 'Amigos', on.close),
-    ...(signedIn && state.editing
-      ? profileEditor(state, on)
-      : [signedIn && meRow(state, on), ...VIEWS[state.phase](state, on)]),
+    ...content(state, on, signedIn),
     state.error && el('p', { className: 'friends__error', role: 'alert', text: state.error }),
-    !state.editing && state.phase === 'noGroup' &&
-      el('div', { className: 'friends__foot' }, [action('Cerrar sesión', on.signOut, 'link', state.busy)]),
+    signedIn && !state.editing && !state.deleting && state.phase === 'noGroup' && accountFoot(state, on),
   ];
   root.replaceChildren(...children.filter(Boolean));
 }

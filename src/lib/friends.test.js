@@ -12,7 +12,6 @@ import {
   readMembers,
   readPositions,
   shouldSend,
-  showsFriendsButton,
   squareCrop,
 } from './friends.js';
 
@@ -164,17 +163,5 @@ describe('groups of an account', () => {
     expect(groupsOf(null, 'AAAA2222')).toEqual({ active: 'AAAA2222', codes: ['AAAA2222'] });
     expect(groupsOf(null, null)).toEqual({ active: null, codes: [] });
     expect(groupsOf({ BBBB2222: true, nope: true }, null)).toEqual({ active: 'BBBB2222', codes: ['BBBB2222'] });
-  });
-});
-
-describe('who sees the Friends button', () => {
-  test('visitors do not: groups are by invitation', () => {
-    expect(showsFriendsButton({ invite: null, usedBefore: false, unlocked: false })).toBe(false);
-  });
-
-  test('people invited, already signed in here, or who unlocked it do', () => {
-    expect(showsFriendsButton({ invite: 'ABCD2345', usedBefore: false, unlocked: false })).toBe(true);
-    expect(showsFriendsButton({ invite: null, usedBefore: true, unlocked: false })).toBe(true);
-    expect(showsFriendsButton({ invite: null, usedBefore: false, unlocked: true })).toBe(true);
   });
 });

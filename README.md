@@ -90,7 +90,9 @@ Una cuenta puede estar en **varios grupos** (por ejemplo, uno por viaje). Solo u
 
 Cada persona elige su nombre y su avatar («Editar» en el panel). La foto se recorta y reduce en el propio móvil a 128 px y se guarda en la base de datos (unos 3–8 KB): el plan gratuito de Firebase no incluye almacenamiento de archivos.
 
-**El botón no lo ven los visitantes.** Aparece al abrir un enlace de invitación, en los dispositivos donde ya se ha entrado alguna vez y, en uno nuevo, al tocar cinco veces el título del cuadro «Acerca de». Es solo para no ofrecer algo que no se puede usar: la protección la dan las reglas de Firebase.
+**Sin conexión permanente.** El plan gratuito de Firebase admite 100 conexiones a la vez, así que la app no abre ninguna: pregunta de vez en cuando con peticiones sueltas, que no cuentan para ese límite (`src/net/rest.js`). Solo pregunta con la app a la vista (`src/ui/group-feed.js`): las posiciones cada 30 s, o cada 12 s con el panel abierto; los nombres y fotos se guardan en el dispositivo y se renuevan cada 10 minutos. El límite que queda es el de descarga, 10 GB al mes. Enviar la posición no cambia: la app de Android sigue haciéndolo en segundo plano.
+
+**Privacidad.** `public/privacidad.html` explica qué se guarda; si cambia lo que se guarda, hay que cambiarla. «Borrar mi cuenta» elimina la cuenta y sus datos de todos los grupos.
 
 «Amigos» se activa por estación (`features.friends` en su fichero de `src/resorts/`); hoy está en todas. Los grupos son comunes a todas las estaciones: el mismo grupo sirve en Baqueira y en Les 3 Vallées.
 
@@ -104,9 +106,9 @@ Usa el proyecto de Firebase `mapas-esqui-3d` (plan Spark, gratuito). Para montar
 4. **Realtime Database → Crear base de datos** (ubicación europea, modo bloqueado). En la pestaña **Reglas**, pega el contenido de `database.rules.json` y publica. **Cada vez que cambie ese fichero hay que volver a publicarlo en la consola**, antes de publicar la web.
 5. **Configuración del proyecto → Tus apps → Web (`</>`)**: registra una app y copia el objeto `firebaseConfig` en `src/net/firebase-config.js` (`FIREBASE_CONFIG`). Son identificadores públicos; la protección la dan las reglas.
 
-**Solo los administradores crean grupos**; los demás entran con un enlace de invitación. Los administradores se añaden a mano en la consola: **Realtime Database → Datos**, nodo `admins` con una entrada `<UID>: true` (el UID está en **Authentication → Usuarios**). La app no puede escribir en `admins`.
+**Cualquiera puede crear grupos, tres como máximo.** Las reglas guardan los que crea cada cuenta en `creators/<UID>/1` a `3`, y un hueco queda libre cuando su grupo se vacía (al reutilizarlo, el grupo vacío se cierra y su código deja de servir). Las cuentas con `admins/<UID>: true` (se añaden a mano en **Realtime Database → Datos**; el UID está en **Authentication → Usuarios**) no tienen máximo. La app no puede escribir en `admins`.
 
-Mientras `FIREBASE_CONFIG` sea `null`, el botón «Amigos» no aparece. El plan gratuito admite 100 conexiones simultáneas.
+Mientras `FIREBASE_CONFIG` sea `null`, el botón «Amigos» no aparece.
 
 ## Punto de quedada
 
