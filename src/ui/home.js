@@ -3,7 +3,7 @@ import { ANDROID_APP } from '../app-config.js';
 import { offersAndroidApp } from '../lib/update.js';
 import { isNativeApp } from '../platform.js';
 import { resortHref } from '../resorts/index.js';
-import { authorLine } from './about.js';
+import { studioSeal } from './about.js';
 import { el } from './dom.js';
 
 /** Direct download of the latest APK, where it can be used. Null elsewhere. */
@@ -42,8 +42,8 @@ export function renderHome(root, { appName, resorts, notice = null }) {
     el('ul', { className: 'home__list' }, resorts.map(resortCard)),
     el('footer', { className: 'home__foot' }, [
       el('p', { text: 'Mapas no oficiales hechos con datos abiertos: IGN España, IGN France, OpenStreetMap, Open-Meteo y open-piste.' }),
-      authorLine(),
       el('button', { className: 'home__about', type: 'button', dataset: { about: '' }, text: 'Acerca de' }),
+      studioSeal(),
     ]),
   ];
   root.replaceChildren(...parts.filter(Boolean));

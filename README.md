@@ -51,11 +51,12 @@ Los datos ya están incluidos en `public/data/`, así que no hace falta descarga
 
 ## Autoría, opiniones y métricas
 
-Tres cosas dependen de datos del dueño de la app y se rellenan en `src/app-config.js`. Mientras un valor sea `null`, lo que alimenta no aparece:
+El sello de Astravon Studio sale al final de la pantalla de inicio y en «Acerca de», con enlace a su web (`STUDIO_URL`, en `src/app-config.js`). El dibujo es `public/astravon.svg` y su estilo `src/styles/astravon.css`: son los oficiales, no se retocan.
+
+Dos cosas dependen de datos del dueño de la app y se rellenan en `src/app-config.js`. Mientras un valor sea `null`, lo que alimenta no aparece:
 
 | Valor | Para qué | De dónde sale |
 | --- | --- | --- |
-| `AUTHOR.name`, `AUTHOR.url` | «Creado por …» con enlace, en la pantalla de inicio y en «Acerca de» | Nombre y perfil (por ejemplo, LinkedIn) |
 | `FEEDBACK.web3formsKey` | Formulario «Tu opinión», que llega por correo | Clave gratuita de [web3forms.com](https://web3forms.com), creada con el correo que recibirá los mensajes |
 | `ANALYTICS.goatcounterCode` | Contador de visitas sin cookies | Nombre del sitio creado en [goatcounter.com](https://www.goatcounter.com) |
 

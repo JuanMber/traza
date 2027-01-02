@@ -1,10 +1,7 @@
 // Values only the owner of the app can provide. While one is null, the feature it feeds stays hidden.
 
-/** Shown as "Creado por …" with a link, in the About dialog and on the start screen. */
-export const AUTHOR = {
-  name: 'Juan Bernal',
-  url: 'https://www.linkedin.com/in/juanmbernal82',
-};
+/** Studio behind the app: where its seal leads, in the About dialog and on the start screen. */
+export const STUDIO_URL = 'https://astravonstudio.com/';
 
 /**
  * Feedback form. The access key comes from https://web3forms.com (created with the address

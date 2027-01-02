@@ -22,21 +22,9 @@
   justify-content: space-between;
 }
 
-.about__text,
-.about__author {
+.about__text {
   margin: var(--space-3) 0 0;
   color: var(--ink-soft);
-}
-
-.about__author {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.about__author a,
-.home__foot a {
-  color: var(--accent);
-  text-underline-offset: 3px;
 }
 
 .about__heading {

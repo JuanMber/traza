@@ -1,0 +1,14 @@
+.astravon-studio {
+  display: block;
+  width: 168px;
+  max-width: 100%;
+  margin: 24px auto;
+  border-radius: 14px;
+  flex: none;
+  line-height: 0;
+}
+.astravon-studio img, .astravon-studio svg { display: block; width: 100%; height: auto; }
+.astravon-studio:focus-visible { outline: 3px solid #00694b; outline-offset: 4px; box-shadow: 0 0 0 4px white; }
+@media (hover: hover) {
+  .astravon-studio:hover { box-shadow: 0 0 0 2px #6fd991, 0 5px 16px #081e1726; }
+}

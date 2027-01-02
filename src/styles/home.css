@@ -15,7 +15,7 @@ body[data-screen='map'] > #home {
   gap: var(--space-5);
   align-items: center;
   justify-content: safe center;
-  padding: calc(var(--space-5) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-5);
+  padding: calc(var(--space-5) + env(safe-area-inset-top, 0px)) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
 }
 

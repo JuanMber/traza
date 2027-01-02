@@ -6,6 +6,7 @@ import './styles/friends.css';
 import './styles/meeting.css';
 import './styles/home.css';
 import './styles/about.css';
+import './styles/astravon.css';
 import './styles/route.css';
 import './styles/day.css';
 import './styles/update.css';

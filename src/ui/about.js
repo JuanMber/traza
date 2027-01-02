@@ -1,6 +1,6 @@
 // "Acerca de" dialog: what the app is, who made it, where the data comes from, and the feedback form.
-// Also starts the visit counter. Author, form and counter only appear once set in app-config.js.
-import { ANALYTICS, AUTHOR, FEEDBACK, PRIVACY_URL } from '../app-config.js';
+// Also starts the visit counter. Form and counter only appear once set in app-config.js.
+import { ANALYTICS, FEEDBACK, PRIVACY_URL, STUDIO_URL } from '../app-config.js';
 import {
   FEEDBACK_ENDPOINT,
   MESSAGE_MAX,
@@ -20,13 +20,15 @@ const SOURCES = [
   'Tiempo: Open-Meteo. Estado de pistas: open-piste (CC BY 4.0), a partir de los partes de Lumiplan.',
 ];
 
-/** "Creado por …" with a link, or null while the author is not configured. */
-export function authorLine() {
-  if (!AUTHOR.name) return null;
-  const name = AUTHOR.url
-    ? el('a', { href: AUTHOR.url, target: '_blank', rel: 'noopener noreferrer', text: AUTHOR.name })
-    : el('span', { text: AUTHOR.name });
-  return el('p', { className: 'about__author' }, [el('span', { text: 'Creado por ' }), name]);
+/** Seal of Astravon Studio, linked to its site. The drawing is the official one: do not edit or recolour it. */
+export function studioSeal() {
+  return el('a', {
+    className: 'astravon-studio',
+    href: STUDIO_URL,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'aria-label': 'Visitar Astravon Studio en otra pestaña',
+  }, [el('img', { src: `${import.meta.env.BASE_URL}astravon.svg`, alt: 'Astravon Studio', width: 168, height: 52 })]);
 }
 
 async function send(payload) {
@@ -138,7 +140,7 @@ export function createAbout(dialog, context) {
       className: 'about__text',
       text: 'Mapas 3D no oficiales de estaciones de esquí, hechos con datos abiertos. Orientativos: confirma siempre en la estación y no los uses para decisiones de seguridad en montaña.',
     }),
-    authorLine(),
+    studioSeal(),
     versionLine(context.updater, dialog),
     context.appLink,
     feedbackForm(context),
